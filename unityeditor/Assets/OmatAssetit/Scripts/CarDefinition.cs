@@ -41,6 +41,10 @@ public class CarDefinition : ScriptableObject
     [Header("Physics")]
     [Min(0.01f)] public float rigidbodyMass = 1f;
 
+    [Header("Minimap")]
+    public bool overrideMinimapColor;
+    public Color minimapColor = Color.white;
+
     public string StableId
     {
         get

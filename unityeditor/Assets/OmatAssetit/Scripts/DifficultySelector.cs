@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.SceneManagement;
 using TMPro;
 
 [System.Serializable]
@@ -14,7 +13,7 @@ public class LevelInfo
 
 public class DifficultySelector : MonoBehaviour
 {
-    private enum Stage { Level, Difficulty, Fov, CameraView }
+    private enum Stage { Level, Difficulty, AICount, Fov, CameraView }
 
     [Header("Levels")]
     public LevelInfo[] levels;
@@ -22,6 +21,11 @@ public class DifficultySelector : MonoBehaviour
     public Image levelImage;
     public TMP_Text levelDescriptionText;
     public TMP_Text normalText;
+
+    [Header("AI opponents")]
+    public TMP_Text aiCountText;
+    [Min(1)] public int startValue = 5;
+    [Min(2)] public int maxValue = 10;
 
     [Header("FOV text")]
     public TMP_Text fovText;
@@ -42,14 +46,25 @@ public class DifficultySelector : MonoBehaviour
     private Stage stage = Stage.Level;
     private int levelIndex;
     private int difficultyIndex = 1;
+    private int aiCount;
     private bool firstPerson;
     private float currentFov;
     private KuuppaKartControls controls;
 
+    private void OnValidate()
+    {
+        startValue = Mathf.Max(1, startValue);
+        maxValue = Mathf.Max(2, maxValue);
+        if (maxValue < startValue)
+            maxValue = startValue;
+    }
+
     private void Start()
     {
         controls = KuuppaKartControls.EnsureInstance();
+        EnsureDifficultyManager();
         currentFov = startingFov;
+        aiCount = Mathf.Clamp(startValue, 1, maxValue);
         RefreshAll();
     }
 
@@ -57,7 +72,6 @@ public class DifficultySelector : MonoBehaviour
     {
         if (controls == null)
             controls = KuuppaKartControls.EnsureInstance();
-
         int direction = controls.MenuHorizontalDirectionThisFrame;
         if (direction == 0)
             direction = controls.MenuSelectionDirectionThisFrame;
@@ -69,25 +83,10 @@ public class DifficultySelector : MonoBehaviour
             Back();
     }
 
-    public void MousePrevious()
-    {
-        Change(-1);
-    }
-
-    public void MouseNext()
-    {
-        Change(1);
-    }
-
-    public void MouseConfirm()
-    {
-        Confirm();
-    }
-
-    public void MouseBack()
-    {
-        Back();
-    }
+    public void MousePrevious() => Change(-1);
+    public void MouseNext() => Change(1);
+    public void MouseConfirm() => Confirm();
+    public void MouseBack() => Back();
 
     private void Change(int direction)
     {
@@ -100,6 +99,12 @@ public class DifficultySelector : MonoBehaviour
                 break;
             case Stage.Difficulty:
                 difficultyIndex = (difficultyIndex + direction + DifficultyOptions.Length) % DifficultyOptions.Length;
+                if (DifficultyOptions[difficultyIndex] == Difficulty.Hard && aiCount < 2)
+                    aiCount = Mathf.Min(2, maxValue);
+                break;
+            case Stage.AICount:
+                int minimum = DifficultyOptions[difficultyIndex] == Difficulty.Hard ? 2 : 1;
+                aiCount = Mathf.Clamp(aiCount + direction, minimum, maxValue);
                 break;
             case Stage.Fov:
                 currentFov = Mathf.Clamp(currentFov + direction * fovStep, minFov, maxFov);
@@ -121,6 +126,12 @@ public class DifficultySelector : MonoBehaviour
                 break;
             case Stage.Difficulty:
                 DifficultyManager.Instance.SelectedDifficulty = DifficultyOptions[difficultyIndex];
+                if (DifficultyOptions[difficultyIndex] == Difficulty.Hard && aiCount < 2)
+                    aiCount = Mathf.Min(2, maxValue);
+                stage = Stage.AICount;
+                break;
+            case Stage.AICount:
+                DifficultyManager.Instance.SelectedAICount = Mathf.Clamp(aiCount, DifficultyOptions[difficultyIndex] == Difficulty.Hard ? 2 : 1, maxValue);
                 stage = Stage.Fov;
                 break;
             case Stage.Fov:
@@ -129,6 +140,7 @@ public class DifficultySelector : MonoBehaviour
                 break;
             case Stage.CameraView:
                 DifficultyManager.Instance.SelectedDifficulty = DifficultyOptions[difficultyIndex];
+                DifficultyManager.Instance.SelectedAICount = Mathf.Clamp(aiCount, DifficultyOptions[difficultyIndex] == Difficulty.Hard ? 2 : 1, maxValue);
                 DifficultyManager.Instance.SelectedFov = currentFov;
                 DifficultyManager.Instance.FirstPerson = firstPerson;
                 StartGame();
@@ -150,14 +162,14 @@ public class DifficultySelector : MonoBehaviour
         string scene = gameSceneName;
         if (levels != null && levels.Length > 0 && levelIndex >= 0 && levelIndex < levels.Length && !string.IsNullOrEmpty(levels[levelIndex].sceneName))
             scene = levels[levelIndex].sceneName;
-        
+
         if (scene == "KKartOG")
         {
-                if (!Application.CanStreamedLevelBeLoaded("CarSelect"))
-                {
-                    Debug.LogError("DifficultySelector: CarSelect is not included in Build Settings.");
-                    return;
-                }
+            if (!Application.CanStreamedLevelBeLoaded("CarSelect"))
+            {
+                Debug.LogError("DifficultySelector: CarSelect is not included in Build Settings.");
+                return;
+            }
             PlayerPrefs.SetString(CarSelectionKeys.PendingGameplaySceneKey, scene);
             PlayerPrefs.Save();
             SceneTransitionManager.LoadScene("CarSelect");
@@ -169,7 +181,7 @@ public class DifficultySelector : MonoBehaviour
             Debug.LogError("DifficultySelector: The selected gameplay scene is not included in Build Settings: " + scene);
             return;
         }
-        SceneTransitionManager.LoadScene(scene); 
+        SceneTransitionManager.LoadScene(scene);
     }
 
     private void RefreshAll()
@@ -186,13 +198,12 @@ public class DifficultySelector : MonoBehaviour
             }
         }
         StyleText(levelNameText, Stage.Level);
-
         if (normalText != null) normalText.text = DifficultyNames[difficultyIndex];
         StyleText(normalText, Stage.Difficulty);
-
-        if (fovText != null) fovText.text = $"FOV: {currentFov:F0}";
+        if (aiCountText != null) aiCountText.text = string.Concat(aiCount.ToString());
+        StyleText(aiCountText, Stage.AICount);
+        if (fovText != null) fovText.text = "FOV: " + currentFov.ToString("F0");
         StyleText(fovText, Stage.Fov);
-
         if (thirdPersonText != null) thirdPersonText.text = firstPerson ? "First Person" : "Third Person";
         StyleText(thirdPersonText, Stage.CameraView);
     }

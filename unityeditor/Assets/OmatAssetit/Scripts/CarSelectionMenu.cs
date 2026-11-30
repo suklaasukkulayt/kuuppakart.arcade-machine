@@ -78,11 +78,29 @@ public class CarSelectionMenu : MonoBehaviour
 
         if (controls != null)
         {
-            if (controls.WasPressed(KuuppaKartAction.MenuLeft) || controls.WasPressed(KuuppaKartAction.MenuUp))
-                PreviousCar();
-            else if (controls.WasPressed(KuuppaKartAction.MenuRight) || controls.WasPressed(KuuppaKartAction.MenuDown))
-                NextCar();
-            else if (controls.WasPressed(KuuppaKartAction.MenuConfirm))
+            CarDefinition selectedCar = database != null ? database.GetCar(selectedIndex) : null;
+            bool basicSelected = selectedCar != null && selectedCar.StableId == "basic";
+            bool menuLeft = controls.WasPressed(KuuppaKartAction.MenuLeft);
+            bool menuRight = controls.WasPressed(KuuppaKartAction.MenuRight);
+            bool menuUp = controls.WasPressed(KuuppaKartAction.MenuUp);
+            bool menuDown = controls.WasPressed(KuuppaKartAction.MenuDown);
+
+            if (basicSelected)
+            {
+                if (menuLeft)
+                    PreviousCar();
+                else if (menuRight)
+                    NextCar();
+            }
+            else
+            {
+                if (menuLeft || menuUp)
+                    PreviousCar();
+                else if (menuRight || menuDown)
+                    NextCar();
+            }
+
+            if (controls.WasPressed(KuuppaKartAction.MenuConfirm))
                 ConfirmSelection();
             else if (controls.WasPressed(KuuppaKartAction.MenuBack))
                 BackToDifficulty();

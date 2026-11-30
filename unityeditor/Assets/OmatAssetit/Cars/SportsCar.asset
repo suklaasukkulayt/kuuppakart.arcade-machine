@@ -20,6 +20,7 @@ MonoBehaviour:
   visualLocalPosition: {x: 0, y: 0, z: 0}
   visualLocalEulerAngles: {x: 0, y: 0, z: 0}
   visualLocalScale: {x: 1, y: 1, z: 1}
+  scale: 1
   applyStatsToPlayer: 1
   topSpeed: 14
   acceleration: 8
@@ -38,3 +39,5 @@ MonoBehaviour:
   driftBodyAngle: 17.7
   driftBodyYawSpeed: 120
   rigidbodyMass: 100
+  overrideMinimapColor: 1
+  minimapColor: {r: 0.7169812, g: 0.5848318, b: 0, a: 1}
