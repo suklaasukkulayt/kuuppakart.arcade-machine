@@ -19,6 +19,19 @@ public class Minimap : MonoBehaviour
     [SerializeField] private Color playerColor = new Color(0.5f, 1f, 0.12f, 1f);
     [SerializeField] private Color aiColor = new Color(0.02f, 0.78f, 1f, 1f);
 
+    [Header("AI Marker Effects")]
+    [SerializeField, Min(0f)] private float aiBorderThickness = 5f;
+    [SerializeField, Range(0.5f, 1f)] private float aiMinimumBrightness = 0.96f;
+    [SerializeField, Range(0f, 1f)] private float aiMinimumSaturation = 0.82f;
+    [SerializeField, Min(1f)] private float aiGlowScale = 1.45f;
+    [SerializeField, Range(0f, 1f)] private float aiGlowOpacity = 0.9f;
+
+    public float AIBorderThickness => Mathf.Max(0f, aiBorderThickness);
+    public float AIMinimumBrightness => Mathf.Clamp01(aiMinimumBrightness);
+    public float AIMinimumSaturation => Mathf.Clamp01(aiMinimumSaturation);
+    public float AIGlowScale => Mathf.Max(1f, aiGlowScale);
+    public float AIGlowOpacity => Mathf.Clamp01(aiGlowOpacity);
+
     [Header("AI Visibility")]
     [SerializeField, Tooltip("Raahaa tähän AICar-komponentit niistä AI-autoista, joita et halua näyttää minimapissa.")]
     private List<AICar> hiddenAICars = new List<AICar>();
@@ -351,7 +364,7 @@ public class Minimap : MonoBehaviour
                 float dx = (x + 0.5f - glowSize * 0.5f) / (glowSize * 0.5f);
                 float dy = (y + 0.5f - glowSize * 0.5f) / (glowSize * 0.5f);
                 float distance = Mathf.Sqrt(dx * dx + dy * dy);
-                float alpha = Mathf.Pow(Mathf.Clamp01(1f - distance), 2.3f) * 0.85f;
+                float alpha = Mathf.Pow(Mathf.Clamp01(1f - distance), 1.7f) * 0.75f;
                 glowTexture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
             }
         }
@@ -457,6 +470,7 @@ public class Minimap : MonoBehaviour
         if (target == null || carMarkers.ContainsKey(target))
             return;
 
+        bool isAIMarker = markerName == "AI Minimap Dot";
         GameObject markerObject = new GameObject(markerName, typeof(RectTransform));
         markerObject.transform.SetParent(mapImage.transform, false);
 
@@ -479,19 +493,19 @@ public class Minimap : MonoBehaviour
         glowImage.sprite = glowSprite;
         glowImage.color = new Color(color.r, color.g, color.b, 0.9f);
         glowImage.raycastTarget = false;
-
-        GameObject ringObject = new GameObject("White Ring", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        GameObject ringObject = new GameObject(isAIMarker ? "AI Black Border" : "White Ring", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         ringObject.transform.SetParent(markerRect, false);
 
         RectTransform ringRect = ringObject.GetComponent<RectTransform>();
         ringRect.anchorMin = new Vector2(0.5f, 0.5f);
         ringRect.anchorMax = new Vector2(0.5f, 0.5f);
         ringRect.pivot = new Vector2(0.5f, 0.5f);
-        ringRect.sizeDelta = Vector2.one * markerSize * 1.02f;
+        float coreSize = markerSize * 0.72f;
+        ringRect.sizeDelta = Vector2.one * (coreSize + (isAIMarker ? aiBorderThickness * 2f : markerSize * 0.3f));
 
         Image ringImage = ringObject.GetComponent<Image>();
         ringImage.sprite = markerSprite;
-        ringImage.color = Color.white;
+        ringImage.color = isAIMarker ? Color.black : Color.white;
         ringImage.raycastTarget = false;
 
         GameObject coreObject = new GameObject("Marker Core", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -501,12 +515,16 @@ public class Minimap : MonoBehaviour
         coreRect.anchorMin = new Vector2(0.5f, 0.5f);
         coreRect.anchorMax = new Vector2(0.5f, 0.5f);
         coreRect.pivot = new Vector2(0.5f, 0.5f);
-        coreRect.sizeDelta = Vector2.one * markerSize * 0.72f;
+        coreRect.sizeDelta = Vector2.one * coreSize;
 
         Image coreImage = coreObject.GetComponent<Image>();
         coreImage.sprite = markerSprite;
         coreImage.color = color;
         coreImage.raycastTarget = false;
+
+        glowObject.transform.SetAsFirstSibling();
+        ringObject.transform.SetSiblingIndex(1);
+        coreObject.transform.SetAsLastSibling();
 
         carMarkers.Add(target, markerRect);
         markerRect.SetAsLastSibling();

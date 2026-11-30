@@ -93,6 +93,8 @@ public class Tuomari : MonoBehaviour
         SetRaceHudVisible(false);
         if (lapsText == null)
             lapsText = FindLapsText();
+
+        RefreshResults();
     }
 
     private void Update()
@@ -112,7 +114,7 @@ public class Tuomari : MonoBehaviour
             hudRefreshTimer -= Time.deltaTime;
             if (hudRefreshTimer <= 0f)
             {
-                RefreshPlayerPosition();
+                RefreshResults();
                 hudRefreshTimer = Mathf.Max(0.05f, raceHudRefreshInterval);
             }
         }
@@ -384,10 +386,14 @@ public class Tuomari : MonoBehaviour
     {
         if (leaderboardText != null)
         {
+            leaderboardText.gameObject.SetActive(true);
             leaderboardText.text = BuildLeaderboardText(standings);
+            leaderboardText.fontSize = Mathf.Min(leaderboardText.fontSize, 30f);
+            leaderboardText.enableAutoSizing = false;
             leaderboardText.textWrappingMode = TextWrappingModes.NoWrap;
-            leaderboardText.overflowMode = TextOverflowModes.Ellipsis;
+            leaderboardText.overflowMode = TextOverflowModes.Overflow;
             leaderboardText.alignment = TextAlignmentOptions.TopLeft;
+            leaderboardText.ForceMeshUpdate();
         }
         lastLeaderboardFinishCount = finishTimes.Count;
         RefreshPlayerPosition(standings);
@@ -396,19 +402,25 @@ public class Tuomari : MonoBehaviour
     private string BuildLeaderboardText(List<RaceStanding> standings)
     {
         StringBuilder builder = new StringBuilder();
-        builder.AppendLine("<size=120%><b>LEADERBOARD</b></size>");
-        builder.AppendLine("<mspace=0.56em><b>POS  CAR                         TIME</b></mspace>");
+        builder.AppendLine("<size=110%><b>LEADERBOARD</b></size>");
+        builder.AppendLine("<size=78%><mspace=0.52em><b>POS CAR                    TIME</b></mspace></size>");
+        if (standings.Count == 0)
+        {
+            builder.AppendLine("<size=78%>No cars detected</size>");
+            return builder.ToString();
+        }
+
         for (int i = 0; i < standings.Count; i++)
         {
             RaceStanding standing = standings[i];
             string carName = GetCarDisplayName(standing.car);
-            if (carName.Length > 25)
-                carName = carName.Substring(0, 25);
+            if (carName.Length > 22)
+                carName = carName.Substring(0, 22);
             string time = standing.hasFinished ? FormatTime(standing.finishTime) : GetInProgressLabel(standing.car);
-            string line = (i + 1).ToString("00").PadRight(4) + carName.PadRight(25) + time.PadLeft(13);
-            builder.Append("<mspace=0.56em>");
+            string line = (i + 1).ToString("00").PadRight(3) + carName.PadRight(22) + " " + time.PadLeft(9);
+            builder.Append("<size=78%><mspace=0.52em>");
             builder.Append(line);
-            builder.AppendLine("</mspace>");
+            builder.AppendLine("</mspace></size>");
         }
         return builder.ToString();
     }

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,6 +11,7 @@ public class MinimapMarkerEnhancer : MonoBehaviour
     [SerializeField, Min(0.1f)] private float aiMarkerScale = 1f;
 
     private Camera mapCamera;
+    private Minimap minimap;
     private Texture2D arrowTexture;
     private Sprite arrowSprite;
 
@@ -19,6 +19,7 @@ public class MinimapMarkerEnhancer : MonoBehaviour
     {
         if (mapImage == null)
             mapImage = GetComponent<RawImage>();
+        minimap = GetComponent<Minimap>();
         CreateArrowSprite();
     }
 
@@ -26,21 +27,20 @@ public class MinimapMarkerEnhancer : MonoBehaviour
     {
         if (mapImage == null)
             return;
+
         if (mapCamera == null)
         {
             GameObject cameraObject = GameObject.Find("Track Minimap Camera");
             if (cameraObject != null)
                 mapCamera = cameraObject.GetComponent<Camera>();
         }
-        if (mapCamera == null)
-            return;
 
         Rect mapRect = mapImage.rectTransform.rect;
-        if (mapRect.width <= 0f || mapRect.height <= 0f)
-            return;
-
+        float aiBorderThickness = minimap != null ? minimap.AIBorderThickness : 4f;
+        bool validMapRect = mapRect.width > 0f && mapRect.height > 0f;
         Player[] players = FindObjectsByType<Player>(FindObjectsSortMode.None);
         AICar[] aiCars = FindObjectsByType<AICar>(FindObjectsSortMode.None);
+
         for (int i = 0; i < mapImage.transform.childCount; i++)
         {
             Transform child = mapImage.transform.GetChild(i);
@@ -53,51 +53,104 @@ public class MinimapMarkerEnhancer : MonoBehaviour
             if (!isPlayerMarker && !isAIMarker)
                 continue;
 
-            Transform target = isPlayerMarker ? FindPlayerTarget(players) : FindClosestAITarget(aiCars, marker.anchoredPosition, mapRect);
-            if (target == null)
-                continue;
-
-            CarAIInfo info = target.GetComponent<CarAIInfo>();
-            if (info == null)
-                info = target.GetComponentInParent<CarAIInfo>();
-            Color mapColor = info != null ? info.carColor : isPlayerMarker ? new Color(0.5f, 1f, 0.12f, 1f) : new Color(0.02f, 0.78f, 1f, 1f);
-
             Transform coreTransform = marker.Find("Marker Core");
-            Transform ringTransform = marker.Find("White Ring");
+            Transform borderTransform = isAIMarker ? marker.Find("AI Black Border") : marker.Find("White Ring");
+            Transform legacyRingTransform = marker.Find("White Ring");
             Transform glowTransform = marker.Find("Glow");
             Image core = coreTransform != null ? coreTransform.GetComponent<Image>() : null;
-            Image border = ringTransform != null ? ringTransform.GetComponent<Image>() : null;
+            Image border = borderTransform != null ? borderTransform.GetComponent<Image>() : null;
             Image glow = glowTransform != null ? glowTransform.GetComponent<Image>() : null;
+
+            Transform target = isPlayerMarker
+                ? FindPlayerTarget(players)
+                : validMapRect && mapCamera != null ? FindClosestAITarget(aiCars, marker.anchoredPosition, mapRect) : null;
+
+            Color mapColor = isPlayerMarker
+                ? new Color(0.5f, 1f, 0.12f, 1f)
+                : new Color(0.02f, 0.78f, 1f, 1f);
+
+            if (target != null)
+            {
+                CarAIInfo info = target.GetComponent<CarAIInfo>();
+                if (info == null)
+                    info = target.GetComponentInParent<CarAIInfo>();
+                if (info != null)
+                    mapColor = info.carColor;
+            }
+            else if (core != null)
+            {
+                mapColor = core.color;
+            }
+
+            if (isAIMarker)
+                mapColor = BrightenAIColor(mapColor);
 
             if (core != null)
             {
-                core.color = mapColor;
+                if (isAIMarker || target != null)
+                    core.color = mapColor;
+
+                RectTransform coreRect = core.rectTransform;
                 if (isPlayerMarker && playerDirectionArrow)
                 {
                     core.sprite = arrowSprite;
-                    RectTransform coreRect = core.rectTransform;
                     coreRect.sizeDelta = Vector2.one * Mathf.Max(4f, marker.sizeDelta.x * playerArrowScale);
                 }
                 else
                 {
-                    RectTransform coreRect = core.rectTransform;
-                    coreRect.sizeDelta = Vector2.one * marker.sizeDelta.x * (isPlayerMarker ? 0.72f : 0.72f * aiMarkerScale);
+                    coreRect.sizeDelta = Vector2.one * marker.sizeDelta.x * 0.72f * (isAIMarker ? aiMarkerScale : 1f);
                 }
             }
 
-            if (border != null)
+            if (isAIMarker && core != null && border == null)
             {
-                border.color = Color.black;
-                border.rectTransform.sizeDelta = Vector2.one * marker.sizeDelta.x * (isPlayerMarker ? playerBorderScale : 0.92f);
-            }
-            if (glow != null)
-            {
-                glow.gameObject.SetActive(isPlayerMarker);
-                if (isPlayerMarker)
-                    glow.color = new Color(mapColor.r, mapColor.g, mapColor.b, 0.95f);
+                GameObject borderObject = new GameObject("AI Black Border", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                borderObject.transform.SetParent(marker, false);
+                SetupBorderTransform(borderObject.GetComponent<RectTransform>());
+                border = borderObject.GetComponent<Image>();
+                borderTransform = borderObject.transform;
             }
 
-            if (isPlayerMarker && playerDirectionArrow)
+            if (isAIMarker && legacyRingTransform != null && legacyRingTransform != borderTransform)
+                legacyRingTransform.gameObject.SetActive(false);
+
+            if (border != null)
+            {
+                border.gameObject.SetActive(true);
+                border.enabled = true;
+                border.color = Color.black;
+                RectTransform borderRect = border.rectTransform;
+                if (isAIMarker && core != null)
+                {
+                    float coreSize = Mathf.Max(core.rectTransform.sizeDelta.x, core.rectTransform.sizeDelta.y);
+                    borderRect.sizeDelta = Vector2.one * (coreSize + aiBorderThickness * 2f);
+                    if (core.sprite != null)
+                        border.sprite = core.sprite;
+                }
+                else
+                {
+                    borderRect.sizeDelta = Vector2.one * marker.sizeDelta.x * playerBorderScale;
+                }
+                borderRect.anchoredPosition = Vector2.zero;
+                borderRect.localScale = Vector3.one;
+                border.raycastTarget = false;
+                if (coreTransform != null && border.transform.GetSiblingIndex() > coreTransform.GetSiblingIndex())
+                    border.transform.SetSiblingIndex(coreTransform.GetSiblingIndex());
+            }
+
+            if (glow != null)
+            {
+                glow.gameObject.SetActive(true);
+                RectTransform glowRect = glow.rectTransform;
+                glowRect.localScale = isAIMarker ? Vector3.one * (minimap != null ? minimap.AIGlowScale : 1.45f) : Vector3.one;
+                glow.color = isAIMarker
+                    ? new Color(mapColor.r, mapColor.g, mapColor.b, minimap != null ? minimap.AIGlowOpacity : 0.9f)
+                    : new Color(mapColor.r, mapColor.g, mapColor.b, 0.8f);
+                glow.raycastTarget = false;
+                glow.transform.SetAsFirstSibling();
+            }
+
+            if (isPlayerMarker && playerDirectionArrow && target != null)
             {
                 Vector3 forward = target.forward;
                 forward.y = 0f;
@@ -114,6 +167,26 @@ public class MinimapMarkerEnhancer : MonoBehaviour
         }
     }
 
+    private Color BrightenAIColor(Color source)
+    {
+        Color.RGBToHSV(source, out float hue, out float saturation, out float value);
+        if (saturation > 0.08f)
+            saturation = Mathf.Max(saturation, minimap != null ? minimap.AIMinimumSaturation : 0.82f);
+        value = Mathf.Max(value, minimap != null ? minimap.AIMinimumBrightness : 0.96f);
+        Color bright = Color.HSVToRGB(hue, saturation, value);
+        bright.a = source.a;
+        return bright;
+    }
+
+    private void SetupBorderTransform(RectTransform rect)
+    {
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = Vector2.zero;
+        rect.localScale = Vector3.one;
+    }
+
     private Transform FindPlayerTarget(Player[] players)
     {
         for (int i = 0; i < players.Length; i++)
@@ -126,15 +199,20 @@ public class MinimapMarkerEnhancer : MonoBehaviour
 
     private Transform FindClosestAITarget(AICar[] aiCars, Vector2 markerPosition, Rect mapRect)
     {
+        if (mapCamera == null)
+            return null;
+
         Transform closest = null;
         float closestDistance = float.MaxValue;
         float halfWidth = mapCamera.orthographicSize * mapCamera.aspect;
         float halfHeight = mapCamera.orthographicSize;
+
         for (int i = 0; i < aiCars.Length; i++)
         {
             AICar ai = aiCars[i];
             if (ai == null || !ai.gameObject.activeInHierarchy)
                 continue;
+
             float nx = (ai.transform.position.x - mapCamera.transform.position.x) / Mathf.Max(0.01f, halfWidth);
             float ny = (ai.transform.position.z - mapCamera.transform.position.z) / Mathf.Max(0.01f, halfHeight);
             Vector2 expected = new Vector2(nx * mapRect.width * 0.5f, ny * mapRect.height * 0.5f);
@@ -155,6 +233,7 @@ public class MinimapMarkerEnhancer : MonoBehaviour
         arrowTexture.name = "Player Minimap Arrow";
         arrowTexture.filterMode = FilterMode.Bilinear;
         arrowTexture.wrapMode = TextureWrapMode.Clamp;
+
         for (int y = 0; y < size; y++)
         {
             float t = y / (float)(size - 1);
@@ -166,6 +245,7 @@ public class MinimapMarkerEnhancer : MonoBehaviour
                 arrowTexture.SetPixel(x, y, inside ? Color.white : Color.clear);
             }
         }
+
         arrowTexture.Apply();
         arrowSprite = Sprite.Create(arrowTexture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size);
     }
