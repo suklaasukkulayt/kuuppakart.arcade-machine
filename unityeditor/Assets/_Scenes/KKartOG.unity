@@ -5558,11 +5558,11 @@ MonoBehaviour:
   minLookAheadDistance: 3.5
   lookAheadPerSpeed: 0.25
   cornerSpeedMultiplier: 0.72
-  maxLaneOffset: 0.85
-  laneWanderAmount: 0.39
-  laneWanderSpeed: 0.3
+  maxLaneOffset: 2.2
+  laneWanderAmount: 0.7
+  laneWanderSpeed: 0.7
   laneChangeSpeed: 2.2
-  speedVariation: 0.074
+  speedVariation: 0.09
   enableOvertaking: 1
   overtakeDetectionDistance: 11
   overtakeCorridorWidth: 4
