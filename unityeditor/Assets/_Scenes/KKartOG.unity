@@ -35206,7 +35206,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 71bb83a5ad2314442ba6ba117ab2fe7c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerBasicCarColorApplier
-  carDatabase: {fileID: 0}
+  carDatabase: {fileID: 11400000, guid: d9953224ec7a9364e9872ceca12b314c, type: 2}
 --- !u!1 &1347729614
 GameObject:
   m_ObjectHideFlags: 0

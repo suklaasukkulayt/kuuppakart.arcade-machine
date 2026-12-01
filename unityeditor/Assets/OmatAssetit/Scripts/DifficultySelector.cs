@@ -41,6 +41,7 @@ public class DifficultySelector : MonoBehaviour
     public Color lockedColor = Color.gray;
     public string gameSceneName = "KKartOG";
 
+    private const string CarSelectionSceneName = "CarSelect";
     private static readonly Difficulty[] DifficultyOptions = { Difficulty.Easy, Difficulty.Normal, Difficulty.Hard };
     private static readonly string[] DifficultyNames = { "EASY", "NORMAL", "HARD" };
     private Stage stage = Stage.Level;
@@ -163,25 +164,21 @@ public class DifficultySelector : MonoBehaviour
         if (levels != null && levels.Length > 0 && levelIndex >= 0 && levelIndex < levels.Length && !string.IsNullOrEmpty(levels[levelIndex].sceneName))
             scene = levels[levelIndex].sceneName;
 
-        if (scene == "KKartOG")
-        {
-            if (!Application.CanStreamedLevelBeLoaded("CarSelect"))
-            {
-                Debug.LogError("DifficultySelector: CarSelect is not included in Build Settings.");
-                return;
-            }
-            PlayerPrefs.SetString(CarSelectionKeys.PendingGameplaySceneKey, scene);
-            PlayerPrefs.Save();
-            SceneTransitionManager.LoadScene("CarSelect");
-            return;
-        }
-
         if (!Application.CanStreamedLevelBeLoaded(scene))
         {
             Debug.LogError("DifficultySelector: The selected gameplay scene is not included in Build Settings: " + scene);
             return;
         }
-        SceneTransitionManager.LoadScene(scene);
+
+        if (!Application.CanStreamedLevelBeLoaded(CarSelectionSceneName))
+        {
+            Debug.LogError("DifficultySelector: CarSelect is not included in Build Settings.");
+            return;
+        }
+
+        PlayerPrefs.SetString(CarSelectionKeys.PendingGameplaySceneKey, scene);
+        PlayerPrefs.Save();
+        SceneTransitionManager.LoadScene(CarSelectionSceneName);
     }
 
     private void RefreshAll()

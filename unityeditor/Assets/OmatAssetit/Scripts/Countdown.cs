@@ -22,6 +22,4 @@ public class Countdown : MonoBehaviour
         uiText.text = "";
         GameManager.Instance.Phase = RacePhase.Racing;
     }
-
-
 }
