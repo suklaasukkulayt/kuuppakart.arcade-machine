@@ -52,6 +52,8 @@ public class Player : MonoBehaviour
     public float maxSpin = 6f;
     [Min(0.01f)] public float crashReferenceMass = 1f;
     private RigidbodyConstraints normalConstraints;
+    [Min(0.1f)] public float groundNormalSmoothing = 8f;
+    private Vector3 smoothedGroundNormal = Vector3.up;
 
     [Header("Boost settings")]
     public float boostSpeed = 15f;
@@ -725,19 +727,12 @@ public class Player : MonoBehaviour
 
         RaycastHit groundHit = default;
         bool probeOk = ProbeGroundSurface(flatForward, out groundHit);
-        bool grounded = false;
-        Vector3 groundNormal = Vector3.up;
-        if (probeOk && hasGroundContact)
-        {
-            grounded = true;
-            groundNormal = contactGroundNormal;
-        }
-        else if (probeOk && groundGraceTimer > 0f && IsGroundWithinDistance(groundHit, graceSnapDistance))
-        {
-            grounded = true;
-            groundNormal = groundHit.normal;
-        }
-
+        bool grounded = probeOk && (hasGroundContact || (groundGraceTimer > 0f && IsGroundWithinDistance(groundHit, graceSnapDistance)));
+        Vector3 groundNormal = probeOk ? groundHit.normal : Vector3.up;
+        Vector3 targetGroundNormal = grounded ? groundNormal.normalized : Vector3.up;
+        float normalBlend = 1f - Mathf.Exp(-groundNormalSmoothing * dt);
+        smoothedGroundNormal = Vector3.Slerp(smoothedGroundNormal, targetGroundNormal, normalBlend).normalized;
+        groundNormal = smoothedGroundNormal;
         Vector3 driveNormal = ApplySlopeDeadzone(groundNormal);
         if (grounded && Vector3.Dot(rb.linearVelocity, driveNormal) > 0.2f)
             grounded = false;
@@ -768,16 +763,16 @@ public class Player : MonoBehaviour
         else
             UpdateBlockedSpeed(dt, grounded);
 
-        Vector3 surfaceForward = flatForward;
+        Vector3 slopeForward = flatForward;
         float slopeAccel = 0f;
         if (grounded)
         {
-            surfaceForward = Vector3.ProjectOnPlane(flatForward, driveNormal);
-            if (surfaceForward.sqrMagnitude < 0.0001f)
-                surfaceForward = flatForward;
-            surfaceForward.Normalize();
+            Vector3 projectedSlopeForward = Vector3.ProjectOnPlane(flatForward, driveNormal);
+            if (projectedSlopeForward.sqrMagnitude > 0.0001f)
+                slopeForward = projectedSlopeForward.normalized;
 
-            slopeAccel = Vector3.Dot(Physics.gravity, surfaceForward) * Mathf.Max(0f, slopeGravityMultiplier);
+            slopeAccel = Vector3.Dot(Physics.gravity, slopeForward) * Mathf.Max(0f, slopeGravityMultiplier);
+
             if (isBoosted)
                 slopeAccel *= boostSlopeFactor;
         }
@@ -824,10 +819,7 @@ public class Player : MonoBehaviour
                 forwardSpeed = Mathf.MoveTowards(forwardSpeed, driftBoostTarget, EffectiveDriftBoostAcceleration * dt);
         }
 
-        Vector3 surfaceRight = Vector3.Cross(driveNormal, surfaceForward);
-        if (surfaceRight.sqrMagnitude < 0.0001f)
-            surfaceRight = Vector3.Cross(Vector3.up, flatForward);
-        surfaceRight.Normalize();
+        Vector3 surfaceRight = Vector3.Cross(Vector3.up, flatForward).normalized;
 
         if (IsDrifting)
         {
@@ -836,32 +828,22 @@ public class Player : MonoBehaviour
                 Mathf.Max(driftMinSpeed + 0.01f, EffectiveMaxSpeed),
                 forwardSpeed
             );
-            Vector3 targetDriftVelocity = -surfaceRight
-                * (Mathf.Sign(steeringInput) * driftLateralSpeed * speedFactor);
-            driftVelocity = Vector3.MoveTowards(
-                driftVelocity,
-                targetDriftVelocity,
-                driftLateralAcceleration * dt
-            );
+            Vector3 targetDriftVelocity = -surfaceRight * (Mathf.Sign(steeringInput) * driftLateralSpeed * speedFactor);
+            driftVelocity = Vector3.MoveTowards(driftVelocity, targetDriftVelocity, driftLateralAcceleration * dt);
         }
         else
         {
             float recoveryGrip = grounded ? driftRecoveryGrip : driftRecoveryGrip * 0.25f;
-            driftVelocity = Vector3.MoveTowards(
-                driftVelocity,
-                Vector3.zero,
-                recoveryGrip * dt
-            );
+            driftVelocity = Vector3.MoveTowards(driftVelocity, Vector3.zero, recoveryGrip * dt);
         }
 
-        if (grounded)
-            driftVelocity = Vector3.ProjectOnPlane(driftVelocity, driveNormal);
-
-        Vector3 desired = surfaceForward * forwardSpeed + driftVelocity;
+        Vector3 desired = flatForward * forwardSpeed + driftVelocity;
         if (grounded)
         {
+            float normalY = Mathf.Max(0.1f, driveNormal.y);
             float intoGround = Mathf.Min(0f, Vector3.Dot(rb.linearVelocity, driveNormal));
-            rb.linearVelocity = desired + driveNormal * intoGround;
+            desired.y = (intoGround - driveNormal.x * desired.x - driveNormal.z * desired.z) / normalY;
+            rb.linearVelocity = desired;
         }
         else
         {
@@ -889,8 +871,26 @@ public class Player : MonoBehaviour
         Quaternion rot = rb.rotation * Quaternion.Euler(0f, turn * turnMultiplier + driftYawDelta, 0f);
         if (grounded)
         {
-            Quaternion aligned = Quaternion.FromToRotation(rot * Vector3.up, groundNormal) * rot;
-            rot = Quaternion.Slerp(rot, aligned, 1f - Mathf.Exp(-alignSharpness * dt));
+            Vector3 targetHeading = rot * Vector3.forward;
+            targetHeading.y = 0f;
+
+            if (targetHeading.sqrMagnitude > 0.0001f)
+            {
+                targetHeading.Normalize();
+                Vector3 alignedForward = Vector3.ProjectOnPlane(targetHeading, groundNormal);
+                if (alignedForward.sqrMagnitude > 0.0001f)
+                {
+                    Quaternion aligned = Quaternion.LookRotation(alignedForward.normalized, groundNormal);
+                    rot = Quaternion.Slerp(rot, aligned, 1f - Mathf.Exp(-alignSharpness * dt));
+                    Vector3 currentHeading = rot * Vector3.forward;
+                    currentHeading.y = 0f;
+                    if (currentHeading.sqrMagnitude > 0.0001f)
+                    {
+                        float yawCorrection = Vector3.SignedAngle(currentHeading.normalized, targetHeading, Vector3.up);
+                        rot = Quaternion.AngleAxis(yawCorrection, Vector3.up) * rot;
+                    }
+                }
+            }
             rb.angularVelocity = Vector3.zero;
         }
         rb.MoveRotation(rot);
