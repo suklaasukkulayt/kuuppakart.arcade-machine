@@ -52,8 +52,6 @@ public class Player : MonoBehaviour
     public float maxSpin = 6f;
     [Min(0.01f)] public float crashReferenceMass = 1f;
     private RigidbodyConstraints normalConstraints;
-    [Min(0.1f)] public float groundNormalSmoothing = 8f;
-    private Vector3 smoothedGroundNormal = Vector3.up;
 
     [Header("Boost settings")]
     public float boostSpeed = 15f;
@@ -126,8 +124,6 @@ public class Player : MonoBehaviour
     [Range(0.05f, 1f)] public float climbAssistSpeedFraction = 0.35f;
 
     [Header("Ground contact")]
-    public float groundGraceTime = 0.08f;
-    public float graceSnapDistance = 0.1f;
     public bool frictionlessCollider = true;
     public bool interpolateBody = true;
 
@@ -150,14 +146,11 @@ public class Player : MonoBehaviour
     private float ignoreBlockingUntil;
     private readonly RaycastHit[] groundHits = new RaycastHit[8];
     private readonly RaycastHit[] groundSampleHits = new RaycastHit[5];
-    private int groundContactCount;
-    private Vector3 groundContactNormalSum;
     private Vector3 wallContactNormal;
     private float wallContactUntil;
     private Vector3 lowEdgeContactNormal;
     private float lowEdgeStepTargetY;
     private float lowEdgeStepUntil;
-    private float groundGraceTimer;
     private readonly RaycastHit[] stepHits = new RaycastHit[8];
 
     private float EffectiveMaxSlopeAngle => Mathf.Clamp(Mathf.Max(maxSlopeAngle, 68f), 0f, 89f);
@@ -260,7 +253,6 @@ public class Player : MonoBehaviour
         if (GameManager.Instance == null || GameManager.Instance.Phase != RacePhase.Racing)
             return;
 
-        RegisterGroundContact(collision);
 
         AICar hitAI = collision.collider.GetComponentInParent<AICar>();
         if (hitAI != null)
@@ -363,7 +355,6 @@ public class Player : MonoBehaviour
         IsDrifting = false;
         ResetDriftTracking(true);
         blockedTimer = 0f;
-        groundGraceTimer = 0f;
 
         float bounce = impactSpeed * (hitCar ? carBounceFactor : bounceFactor);
         float up = impactSpeed * (hitCar ? carUpFactor : upFactor);
@@ -385,48 +376,12 @@ public class Player : MonoBehaviour
         if (GameManager.Instance == null || GameManager.Instance.Phase != RacePhase.Racing)
             return;
 
-        RegisterGroundContact(collision);
         if (isStunned)
             return;
 
         bool stepEdge = SuppressLowEdgeBounce(collision);
         if (!stepEdge)
             RegisterWallContact(collision);
-    }
-
-    private void RegisterGroundContact(Collision collision)
-    {
-        if (rb == null || groundCollider == null)
-            return;
-        if (collision.collider.GetComponentInParent<CarIdentify>() != null)
-            return;
-        if (collision.rigidbody != null)
-            return;
-
-        Vector3 downFromCenter = rb.worldCenterOfMass - transform.up * 100f;
-        Vector3 lowestPoint = groundCollider.ClosestPoint(downFromCenter);
-        float lowestPointHeight = Vector3.Dot(lowestPoint - rb.worldCenterOfMass, transform.up);
-        float supportHeight = Mathf.Max(0.15f, Mathf.Min(Mathf.Max(0f, lowObstacleHeight), 0.35f));
-        float minGroundNormalY = Mathf.Cos(EffectiveMaxSlopeAngle * Mathf.Deg2Rad) - 0.02f;
-
-        for (int i = 0; i < collision.contactCount; i++)
-        {
-            ContactPoint contact = collision.GetContact(i);
-            Vector3 normal = contact.normal;
-            Vector3 towardPlayer = rb.worldCenterOfMass - contact.point;
-            if (Vector3.Dot(normal, towardPlayer) < 0f)
-                normal = -normal;
-
-            if (normal.y < minGroundNormalY || Vector3.Dot(transform.up, normal) < 0.2f)
-                continue;
-
-            float contactHeight = Vector3.Dot(contact.point - rb.worldCenterOfMass, transform.up);
-            if (contactHeight > lowestPointHeight + supportHeight)
-                continue;
-
-            groundContactNormalSum += normal;
-            groundContactCount++;
-        }
     }
 
     private void RegisterWallContact(Collision collision)
@@ -671,18 +626,11 @@ public class Player : MonoBehaviour
         IsGrounded = false;
         if (GameManager.Instance == null || GameManager.Instance.Phase != RacePhase.Racing)
         {
-            groundContactCount = 0;
-            groundContactNormalSum = Vector3.zero;
             driftVelocity = Vector3.zero;
             IsDrifting = false;
             ResetDriftTracking(true);
             return;
         }
-
-        bool hasGroundContact = groundContactCount > 0;
-        Vector3 contactGroundNormal = hasGroundContact ? groundContactNormalSum.normalized : Vector3.up;
-        groundContactCount = 0;
-        groundContactNormalSum = Vector3.zero;
 
         if (controls == null)
             controls = KuuppaKartControls.EnsureInstance();
@@ -726,21 +674,9 @@ public class Player : MonoBehaviour
         flatForward = flatForward.sqrMagnitude > 0.0001f ? flatForward.normalized : Vector3.forward;
 
         RaycastHit groundHit = default;
-        bool probeOk = ProbeGroundSurface(flatForward, out groundHit);
-        bool grounded = probeOk && (hasGroundContact || (groundGraceTimer > 0f && IsGroundWithinDistance(groundHit, graceSnapDistance)));
-        Vector3 groundNormal = probeOk ? groundHit.normal : Vector3.up;
-        Vector3 targetGroundNormal = grounded ? groundNormal.normalized : Vector3.up;
-        float normalBlend = 1f - Mathf.Exp(-groundNormalSmoothing * dt);
-        smoothedGroundNormal = Vector3.Slerp(smoothedGroundNormal, targetGroundNormal, normalBlend).normalized;
-        groundNormal = smoothedGroundNormal;
+        bool grounded = ProbeGroundSurface(flatForward, out groundHit);
+        Vector3 groundNormal = grounded ? groundHit.normal.normalized : Vector3.up;
         Vector3 driveNormal = ApplySlopeDeadzone(groundNormal);
-        if (grounded && Vector3.Dot(rb.linearVelocity, driveNormal) > 0.2f)
-            grounded = false;
-
-        if (grounded && hasGroundContact)
-            groundGraceTimer = groundGraceTime;
-        else
-            groundGraceTimer = Mathf.Max(0f, groundGraceTimer - dt);
 
         IsGrounded = grounded;
         bool blockedByWall = IsPushingIntoWall(input, flatForward, out Vector3 blockingWallNormal);
@@ -871,26 +807,8 @@ public class Player : MonoBehaviour
         Quaternion rot = rb.rotation * Quaternion.Euler(0f, turn * turnMultiplier + driftYawDelta, 0f);
         if (grounded)
         {
-            Vector3 targetHeading = rot * Vector3.forward;
-            targetHeading.y = 0f;
-
-            if (targetHeading.sqrMagnitude > 0.0001f)
-            {
-                targetHeading.Normalize();
-                Vector3 alignedForward = Vector3.ProjectOnPlane(targetHeading, groundNormal);
-                if (alignedForward.sqrMagnitude > 0.0001f)
-                {
-                    Quaternion aligned = Quaternion.LookRotation(alignedForward.normalized, groundNormal);
-                    rot = Quaternion.Slerp(rot, aligned, 1f - Mathf.Exp(-alignSharpness * dt));
-                    Vector3 currentHeading = rot * Vector3.forward;
-                    currentHeading.y = 0f;
-                    if (currentHeading.sqrMagnitude > 0.0001f)
-                    {
-                        float yawCorrection = Vector3.SignedAngle(currentHeading.normalized, targetHeading, Vector3.up);
-                        rot = Quaternion.AngleAxis(yawCorrection, Vector3.up) * rot;
-                    }
-                }
-            }
+            Quaternion aligned = Quaternion.FromToRotation(rot * Vector3.up, groundNormal) * rot;
+            rot = Quaternion.Slerp(rot, aligned, 1f - Mathf.Exp(-alignSharpness * dt));
             rb.angularVelocity = Vector3.zero;
         }
         rb.MoveRotation(rot);
@@ -905,14 +823,6 @@ public class Player : MonoBehaviour
             return Vector3.up;
         float effective = (angle - flatSlopeDeadzone) * Mathf.Deg2Rad;
         return Vector3.RotateTowards(Vector3.up, normal, effective, 0f).normalized;
-    }
-
-    private bool IsGroundWithinDistance(RaycastHit hit, float maxGap)
-    {
-        if (groundCollider == null)
-            return false;
-        Vector3 closestPoint = groundCollider.ClosestPoint(hit.point);
-        return Vector3.Distance(hit.point, closestPoint) <= Mathf.Max(0f, maxGap);
     }
 
     private void ApplyStepUp(float input, float dt, float baseVerticalVelocity)
