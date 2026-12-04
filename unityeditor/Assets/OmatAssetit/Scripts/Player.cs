@@ -52,7 +52,6 @@ public class Player : MonoBehaviour
     public float maxSpin = 6f;
     [Min(0.01f)] public float crashReferenceMass = 1f;
     private RigidbodyConstraints normalConstraints;
-    private Vector3 smoothedGroundNormal = Vector3.up;
 
     [Header("Boost settings")]
     public float boostSpeed = 15f;
@@ -102,7 +101,6 @@ public class Player : MonoBehaviour
     public float maxStepHeight = 0.5f;
     public float maxSlopeAngle = 55f;
     public float alignSharpness = 12f;
-    [Min(0.1f)] public float groundNormalSmoothing = 3f;
     public float maxDepenetrationVelocity = 2f;
     public float groundProbeSideOffset = 0.3f;
     public float stepClimbSpeed = 1.8f;
@@ -143,18 +141,6 @@ public class Player : MonoBehaviour
     public float wallHardHitSpeed = 10f;
     public float wallExtraBounce = 3f;
     public float wallExtraSpin = 4f;
-
-    [Header("Performance")]
-    [Min(0.02f)] public float stepProbeInterval = 0.08f;
-    private bool stepProbeCached;
-    private bool stepProbeCachedFound;
-    private float stepProbeCachedAt;
-    private float stepProbeNextTime;
-    private float stepProbeCachedMoveSign;
-    private float stepProbeCachedRise;
-    private float stepProbeCachedTimeToReach;
-    private float stepProbeCachedSpeed;
-    private Vector3 stepProbeCachedDirection;
 
     private float blockedTimer;
     private float ignoreBlockingUntil;
@@ -494,7 +480,9 @@ public class Player : MonoBehaviour
             motion = new Vector3(transform.forward.x, 0f, transform.forward.z);
 
         bool foundLowSideContact = false;
+        bool foundStepEdge = false;
         Vector3 selectedNormal = Vector3.zero;
+        float selectedStepY = 0f;
         float bestMotionScore = -1f;
 
         for (int i = 0; i < collision.contactCount; i++)
@@ -521,15 +509,20 @@ public class Player : MonoBehaviour
             if (motionScore <= bestMotionScore)
                 continue;
 
-            bestMotionScore = motionScore;
-            selectedNormal = flatNormal;
+            if (TryGetStepSurface(directionIntoEdge, out RaycastHit stepHit, out _))
+            {
+                foundStepEdge = true;
+                bestMotionScore = motionScore;
+                selectedNormal = flatNormal;
+                selectedStepY = stepHit.point.y;
+            }
         }
 
-        if (!foundLowSideContact || !TryGetStepSurface(-selectedNormal, out RaycastHit stepHit, out _))
+        if (!foundLowSideContact || !foundStepEdge)
             return false;
 
         lowEdgeContactNormal = selectedNormal;
-        lowEdgeStepTargetY = stepHit.point.y;
+        lowEdgeStepTargetY = selectedStepY;
         lowEdgeStepUntil = Time.time + 0.45f;
         ignoreBlockingUntil = Mathf.Max(ignoreBlockingUntil, Time.time + Mathf.Max(0.1f, blockedTimeLimit));
         blockedTimer = 0f;
@@ -542,7 +535,7 @@ public class Player : MonoBehaviour
         angular.x = 0f;
         angular.z = 0f;
         rb.angularVelocity = angular;
-        return true;
+        return foundStepEdge;
     }
 
     private bool ConfirmWallAhead(Vector3 away)
@@ -633,7 +626,6 @@ public class Player : MonoBehaviour
         IsGrounded = false;
         if (GameManager.Instance == null || GameManager.Instance.Phase != RacePhase.Racing)
         {
-            stepProbeCached = false;
             driftVelocity = Vector3.zero;
             IsDrifting = false;
             ResetDriftTracking(true);
@@ -650,7 +642,6 @@ public class Player : MonoBehaviour
 
         if (isStunned)
         {
-            stepProbeCached = false;
             ResetDriftTracking(true);
             stunTimer -= dt;
             if (stunTimer <= 0f)
@@ -665,7 +656,6 @@ public class Player : MonoBehaviour
 
         if (autoCorrector != null && autoCorrector.IsAutoCorrecting)
         {
-            stepProbeCached = false;
             forwardSpeed = 0f;
             intendedVelocity = Vector3.zero;
             commandedXZ = Vector3.zero;
@@ -685,12 +675,7 @@ public class Player : MonoBehaviour
 
         RaycastHit groundHit = default;
         bool grounded = ProbeGroundSurface(flatForward, out groundHit);
-        if (grounded)
-        {
-            float normalBlend = 1f - Mathf.Exp(-groundNormalSmoothing * dt);
-            smoothedGroundNormal = Vector3.Slerp(smoothedGroundNormal, groundHit.normal.normalized, normalBlend).normalized;
-        }
-        Vector3 groundNormal = grounded ? smoothedGroundNormal : Vector3.up;
+        Vector3 groundNormal = grounded ? groundHit.normal.normalized : Vector3.up;
         Vector3 driveNormal = ApplySlopeDeadzone(groundNormal);
 
         IsGrounded = grounded;
@@ -804,7 +789,7 @@ public class Player : MonoBehaviour
             rb.linearVelocity = velocity;
         }
         ApplyStepAssist(input, flatForward);
-        ApplyStepUp(input, dt, desired.y, grounded, driveNormal);
+        ApplyStepUp(input, dt, grounded ? desired.y : 0f);
 
         intendedVelocity = desired;
         commandedXZ = new Vector3(desired.x, 0f, desired.z);
@@ -840,23 +825,15 @@ public class Player : MonoBehaviour
         return Vector3.RotateTowards(Vector3.up, normal, effective, 0f).normalized;
     }
 
-    private void ApplyStepUp(float input, float dt, float baseVerticalVelocity, bool grounded, Vector3 groundNormal)
+    private void ApplyStepUp(float input, float dt, float baseVerticalVelocity)
     {
-        if (!grounded)
-        {
-            stepProbeCached = false;
-            return;
-        }
-        if (Vector3.Dot(rb.linearVelocity, groundNormal) > 0.5f)
-            return;
-
         float moveSign = Mathf.Abs(forwardSpeed) > 0.2f
             ? Mathf.Sign(forwardSpeed)
             : (Mathf.Abs(input) > 0.1f ? Mathf.Sign(input) : 0f);
         if (moveSign == 0f)
             return;
 
-        if (!TryGetCachedStepAhead(moveSign, Mathf.Abs(forwardSpeed), out float rise, out float timeToReach))
+        if (!DetectStepAhead(moveSign, Mathf.Abs(forwardSpeed), out float rise, out float timeToReach))
             return;
 
         float climb = Mathf.Clamp(rise / Mathf.Max(timeToReach, 0.06f), 0.4f, Mathf.Max(0.5f, stepUpMaxClimbSpeed));
@@ -870,47 +847,6 @@ public class Player : MonoBehaviour
             rb.linearVelocity = velocity;
         }
         ignoreBlockingUntil = Mathf.Max(ignoreBlockingUntil, Time.time + 0.1f);
-    }
-
-    private bool TryGetCachedStepAhead(float moveSign, float speedAbs, out float rise, out float timeToReach)
-    {
-        rise = 0f;
-        timeToReach = 0f;
-        Vector3 direction = transform.forward;
-        direction.y = 0f;
-        if (direction.sqrMagnitude < 0.0001f)
-            return false;
-        direction.Normalize();
-        direction *= moveSign;
-
-        float elapsed = stepProbeCached ? Mathf.Max(0f, Time.time - stepProbeCachedAt) : 0f;
-        float cachedDistance = stepProbeCachedTimeToReach * stepProbeCachedSpeed;
-        float remainingTime = cachedDistance / Mathf.Max(speedAbs, 0.5f) - elapsed;
-        bool directionChanged = !stepProbeCached || Vector3.Dot(direction, stepProbeCachedDirection) < 0.985f;
-        bool signChanged = !stepProbeCached || Mathf.Abs(moveSign - stepProbeCachedMoveSign) > 0.1f;
-        bool closeStepNeedsRefresh = stepProbeCachedFound && remainingTime <= 0.08f && elapsed >= 0.04f;
-
-        if (!stepProbeCached || Time.time >= stepProbeNextTime || directionChanged || signChanged || closeStepNeedsRefresh)
-        {
-            stepProbeCachedFound = DetectStepAhead(moveSign, speedAbs, out stepProbeCachedRise, out stepProbeCachedTimeToReach);
-            stepProbeCachedAt = Time.time;
-            stepProbeCachedSpeed = Mathf.Max(speedAbs, 0.5f);
-            stepProbeCachedMoveSign = moveSign;
-            stepProbeCachedDirection = direction;
-            float interval = Mathf.Max(0.02f, stepProbeInterval);
-            if (speedAbs >= 12f)
-                interval = Mathf.Min(interval, 0.05f);
-            stepProbeNextTime = Time.time + interval;
-            stepProbeCached = true;
-            remainingTime = stepProbeCachedTimeToReach;
-        }
-
-        if (!stepProbeCachedFound)
-            return false;
-
-        rise = stepProbeCachedRise;
-        timeToReach = Mathf.Max(0f, remainingTime);
-        return true;
     }
 
     private bool CastSolid(Vector3 origin, Vector3 direction, float distance, out RaycastHit best)
@@ -1010,7 +946,7 @@ public class Player : MonoBehaviour
 
             float bottomAtHit = (basePoint + dir * low.distance).y;
             float needed = top.point.y + 0.02f - bottomAtHit;
-            if (needed <= Mathf.Max(0.04f, lowObstacleHeight * 0.15f) || needed > maxRise + 0.05f)
+            if (needed <= 0.02f || needed > maxRise + 0.05f)
                 continue;
 
             if (!found || needed > bestRise)
@@ -1041,11 +977,8 @@ public class Player : MonoBehaviour
         CollectGroundSample(Vector3.zero, rayDistance, ref count);
         CollectGroundSample(flatForward * forwardOffset, rayDistance, ref count);
         CollectGroundSample(-flatForward * forwardOffset, rayDistance, ref count);
-        if (count < 2)
-        {
-            CollectGroundSample(flatRight * groundProbeSideOffset, rayDistance, ref count);
-            CollectGroundSample(-flatRight * groundProbeSideOffset, rayDistance, ref count);
-        }
+        CollectGroundSample(flatRight * groundProbeSideOffset, rayDistance, ref count);
+        CollectGroundSample(-flatRight * groundProbeSideOffset, rayDistance, ref count);
 
         if (count == 0)
             return false;
@@ -1062,13 +995,13 @@ public class Player : MonoBehaviour
 
         Vector3 normalSum = Vector3.zero;
         int normalCount = 0;
-        float heightRange = Mathf.Max(0.2f, maxStepHeight);
+        float normalRange = Mathf.Max(0.15f, Mathf.Max(0f, maxStepHeight) * 0.5f);
         for (int i = 0; i < count; i++)
         {
             RaycastHit sample = groundSampleHits[i];
-            if (sample.collider != bestHit.collider)
+            if (sample.distance > nearestDistance + normalRange)
                 continue;
-            if (Mathf.Abs(sample.point.y - bestHit.point.y) > heightRange)
+            if (Mathf.Abs(sample.point.y - bestHit.point.y) > Mathf.Max(0.2f, maxStepHeight))
                 continue;
             normalSum += sample.normal;
             normalCount++;
@@ -1101,8 +1034,8 @@ public class Player : MonoBehaviour
         if (groundCollider == null)
             return true;
         Vector3 closestPoint = groundCollider.ClosestPoint(hit.point);
-        float maxDistance = Mathf.Max(0f, groundSnapDistance);
-        return (hit.point - closestPoint).sqrMagnitude <= maxDistance * maxDistance;
+        float separation = Vector3.Distance(hit.point, closestPoint);
+        return separation <= Mathf.Max(0f, groundSnapDistance);
     }
 
     private void UpdateBlockedSpeed(float dt, bool grounded)
