@@ -126,6 +126,17 @@ public class Player : MonoBehaviour
     [Header("Ground contact")]
     public bool frictionlessCollider = true;
     public bool interpolateBody = true;
+    public CollisionDetectionMode collisionMode = CollisionDetectionMode.ContinuousSpeculative;
+
+    [Header("Ground stability (anti-vibration)")]
+    public bool lockHeadingToSteering = true;
+    [Min(0.5f)] public float headingResyncAngle = 4f;
+    [Range(0f, 2f)] public float alignDeadzoneAngle = 0.35f;
+    [Min(0f)] public float restVerticalSpeed = 0.25f;
+    public bool freezePhysicsRotationWhenGrounded = true;
+
+    [Header("Debug")]
+    public bool showGroundDebug = false;
 
     [Header("Step up (low obstacles)")]
     public float stepLookAheadTime = 0.15f;
@@ -152,6 +163,20 @@ public class Player : MonoBehaviour
     private float lowEdgeStepTargetY;
     private float lowEdgeStepUntil;
     private readonly RaycastHit[] stepHits = new RaycastHit[8];
+    private bool headingValid;
+    private float lockedYaw;
+    private float lastWrittenYaw;
+    private float lastBlockerContactTime = -10f;
+    private int debugBlockedCuts;
+    private float debugLastRatio;
+    private float debugYawDevMax;
+    private float debugTiltDevMax;
+    private Vector3 lastWrittenUp = Vector3.up;
+    private bool lastWrittenUpValid;
+    private int debugGroundFlips;
+    private bool debugPrevGrounded;
+    private float debugWindowStart;
+    private string debugText = string.Empty;
 
     private float EffectiveMaxSlopeAngle => Mathf.Clamp(Mathf.Max(maxSlopeAngle, 68f), 0f, 89f);
     private float EffectiveDriftBoostMinDuration => Mathf.Min(driftBoostMinDuration, 0.45f);
@@ -177,7 +202,7 @@ public class Player : MonoBehaviour
             baseSpeed *= hardModeSpeedMultiplier;
 
         currentMaxSpeed = baseSpeed;
-        rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        rb.collisionDetectionMode = collisionMode;
         rb.maxDepenetrationVelocity = Mathf.Clamp(maxDepenetrationVelocity, 1f, 2f);
         rb.sleepThreshold = 0f;
         if (interpolateBody)
@@ -253,6 +278,8 @@ public class Player : MonoBehaviour
         if (GameManager.Instance == null || GameManager.Instance.Phase != RacePhase.Racing)
             return;
 
+
+        RegisterBlockerContact(collision);
 
         AICar hitAI = collision.collider.GetComponentInParent<AICar>();
         if (hitAI != null)
@@ -355,6 +382,7 @@ public class Player : MonoBehaviour
         IsDrifting = false;
         ResetDriftTracking(true);
         blockedTimer = 0f;
+        headingValid = false;
 
         float bounce = impactSpeed * (hitCar ? carBounceFactor : bounceFactor);
         float up = impactSpeed * (hitCar ? carUpFactor : upFactor);
@@ -376,12 +404,34 @@ public class Player : MonoBehaviour
         if (GameManager.Instance == null || GameManager.Instance.Phase != RacePhase.Racing)
             return;
 
+        RegisterBlockerContact(collision);
+
         if (isStunned)
             return;
 
         bool stepEdge = SuppressLowEdgeBounce(collision);
         if (!stepEdge)
             RegisterWallContact(collision);
+    }
+
+    private void RegisterBlockerContact(Collision collision)
+    {
+        if (rb == null)
+            return;
+
+        float walkableNormalY = Mathf.Min(groundNormalY, Mathf.Cos(EffectiveMaxSlopeAngle * Mathf.Deg2Rad)) - 0.05f;
+        for (int i = 0; i < collision.contactCount; i++)
+        {
+            ContactPoint contact = collision.GetContact(i);
+            Vector3 normal = contact.normal;
+            if (Vector3.Dot(normal, rb.worldCenterOfMass - contact.point) < 0f)
+                normal = -normal;
+            if (normal.y >= walkableNormalY)
+                continue;
+
+            lastBlockerContactTime = Time.time;
+            return;
+        }
     }
 
     private void RegisterWallContact(Collision collision)
@@ -629,6 +679,7 @@ public class Player : MonoBehaviour
             driftVelocity = Vector3.zero;
             IsDrifting = false;
             ResetDriftTracking(true);
+            headingValid = false;
             return;
         }
 
@@ -642,6 +693,7 @@ public class Player : MonoBehaviour
 
         if (isStunned)
         {
+            headingValid = false;
             ResetDriftTracking(true);
             stunTimer -= dt;
             if (stunTimer <= 0f)
@@ -664,17 +716,57 @@ public class Player : MonoBehaviour
             IsDrifting = false;
             ResetDriftTracking(true);
             blockedTimer = 0f;
+            headingValid = false;
             return;
         }
 
         float input = controls != null ? controls.MoveVertical : 0f;
         float steeringInput = controls != null ? controls.MoveHorizontal : 0f;
         float turn = steeringInput * turnSpeed * dt;
-        Vector3 flatForward = new Vector3(transform.forward.x, 0f, transform.forward.z);
-        flatForward = flatForward.sqrMagnitude > 0.0001f ? flatForward.normalized : Vector3.forward;
+        Vector3 rawForward = new Vector3(transform.forward.x, 0f, transform.forward.z);
+        bool rawForwardOk = rawForward.sqrMagnitude > 0.01f;
+        Vector3 flatForward = rawForwardOk ? rawForward.normalized : Vector3.forward;
+
+        bool yawLocked = false;
+        if (lockHeadingToSteering && rawForwardOk)
+        {
+            float physicalYaw = Mathf.Atan2(flatForward.x, flatForward.z) * Mathf.Rad2Deg;
+            if (!headingValid)
+            {
+                lockedYaw = physicalYaw;
+                lastWrittenYaw = physicalYaw;
+                headingValid = true;
+            }
+            else
+            {
+                float deviation = Mathf.DeltaAngle(lastWrittenYaw, physicalYaw);
+                debugYawDevMax = Mathf.Max(debugYawDevMax, Mathf.Abs(deviation));
+                if (Mathf.Abs(deviation) > Mathf.Max(0.5f, headingResyncAngle))
+                    lockedYaw += deviation;
+            }
+            flatForward = Quaternion.Euler(0f, lockedYaw, 0f) * Vector3.forward;
+            yawLocked = true;
+        }
+        else
+            headingValid = false;
 
         RaycastHit groundHit = default;
         bool grounded = ProbeGroundSurface(flatForward, out groundHit);
+        if (!grounded)
+        {
+            yawLocked = false;
+            headingValid = false;
+        }
+
+        if (lastWrittenUpValid)
+            debugTiltDevMax = Mathf.Max(debugTiltDevMax, Vector3.Angle(transform.up, lastWrittenUp));
+
+        if (freezePhysicsRotationWhenGrounded)
+        {
+            RigidbodyConstraints wanted = grounded ? normalConstraints | RigidbodyConstraints.FreezeRotation : normalConstraints;
+            if (rb.constraints != wanted)
+                rb.constraints = wanted;
+        }
         Vector3 groundNormal = grounded ? groundHit.normal.normalized : Vector3.up;
         Vector3 driveNormal = ApplySlopeDeadzone(groundNormal);
 
@@ -778,6 +870,8 @@ public class Player : MonoBehaviour
         {
             float normalY = Mathf.Max(0.1f, driveNormal.y);
             float intoGround = Mathf.Min(0f, Vector3.Dot(rb.linearVelocity, driveNormal));
+            if (intoGround > -restVerticalSpeed)
+                intoGround = 0f;
             desired.y = (intoGround - driveNormal.x * desired.x - driveNormal.z * desired.z) / normalY;
             rb.linearVelocity = desired;
         }
@@ -804,14 +898,68 @@ public class Player : MonoBehaviour
 
         float turnMultiplier = IsDrifting ? driftYawMultiplier : 1f;
         float driftYawDelta = driftYawOffset - previousDriftYawOffset;
-        Quaternion rot = rb.rotation * Quaternion.Euler(0f, turn * turnMultiplier + driftYawDelta, 0f);
+        float yawDelta = turn * turnMultiplier + driftYawDelta;
+        if (yawLocked)
+            lockedYaw += yawDelta;
+
+        Quaternion rot = rb.rotation * Quaternion.Euler(0f, yawDelta, 0f);
         if (grounded)
         {
-            Quaternion aligned = Quaternion.FromToRotation(rot * Vector3.up, groundNormal) * rot;
-            rot = Quaternion.Slerp(rot, aligned, 1f - Mathf.Exp(-alignSharpness * dt));
+            Vector3 currentUp = rot * Vector3.up;
+            float tiltError = Vector3.Angle(currentUp, groundNormal);
+            Vector3 newUp = tiltError <= alignDeadzoneAngle ? groundNormal : Vector3.Slerp(currentUp, groundNormal, 1f - Mathf.Exp(-alignSharpness * dt)).normalized;
+
+            if (yawLocked)
+            {
+                Vector3 heading = Quaternion.Euler(0f, lockedYaw, 0f) * Vector3.forward;
+                Vector3 onPlane = Vector3.ProjectOnPlane(heading, newUp);
+                rot = onPlane.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(onPlane.normalized, newUp) : Quaternion.FromToRotation(currentUp, newUp) * rot;
+            }
+            else
+                rot = Quaternion.FromToRotation(currentUp, newUp) * rot;
+
             rb.angularVelocity = Vector3.zero;
         }
+
+        lastWrittenUp = rot * Vector3.up;
+        lastWrittenUpValid = grounded;
+
+        if (yawLocked)
+        {
+            Vector3 writtenForward = rot * Vector3.forward;
+            writtenForward.y = 0f;
+            if (writtenForward.sqrMagnitude > 0.0001f)
+                lastWrittenYaw = Mathf.Atan2(writtenForward.x, writtenForward.z) * Mathf.Rad2Deg;
+        }
         rb.MoveRotation(rot);
+
+        if (showGroundDebug)
+            UpdateGroundDebug(grounded);
+    }
+
+    private void UpdateGroundDebug(bool grounded)
+    {
+        if (grounded != debugPrevGrounded)
+        {
+            debugGroundFlips++;
+            debugPrevGrounded = grounded;
+        }
+
+        if (Time.time - debugWindowStart < 1f)
+            return;
+
+        debugText = "grounded flips/s: " + debugGroundFlips + "\nmax physics yaw noise: " + debugYawDevMax.ToString("F2") + " deg" + "\nmax physics tilt noise: " + debugTiltDevMax.ToString("F2") + " deg" + "\nblocked speed cuts/s: " + debugBlockedCuts + " (last ratio " + debugLastRatio.ToString("F2") + ")" + "\nvertical speed: " + rb.linearVelocity.y.ToString("F3") + "\nspeed: " + forwardSpeed.ToString("F1");
+        debugGroundFlips = 0;
+        debugBlockedCuts = 0;
+        debugYawDevMax = 0f;
+        debugTiltDevMax = 0f;
+        debugWindowStart = Time.time;
+    }
+
+    private void OnGUI()
+    {
+        if (showGroundDebug)
+            GUI.Label(new Rect(12f, 12f, 520f, 150f), debugText);
     }
 
     private Vector3 ApplySlopeDeadzone(Vector3 normal)
@@ -1040,7 +1188,7 @@ public class Player : MonoBehaviour
 
     private void UpdateBlockedSpeed(float dt, bool grounded)
     {
-        if (!grounded || Time.time < ignoreBlockingUntil || commandedXZ.sqrMagnitude < 1f)
+        if (!grounded || Time.time < ignoreBlockingUntil || Time.time - lastBlockerContactTime > 0.15f || commandedXZ.sqrMagnitude < 1f)
         {
             blockedTimer = 0f;
             return;
@@ -1056,6 +1204,8 @@ public class Player : MonoBehaviour
             if (blockedTimer >= blockedTimeLimit)
             {
                 forwardSpeed *= Mathf.Clamp01(ratio);
+                debugBlockedCuts++;
+                debugLastRatio = ratio;
                 blockedTimer = 0f;
             }
         }
