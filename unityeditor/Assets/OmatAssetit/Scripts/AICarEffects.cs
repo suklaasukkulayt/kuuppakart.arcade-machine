@@ -9,6 +9,7 @@ public class AICarEffects : MonoBehaviour
     [SerializeField] private float minimumTrailSpeed = 2.5f;
     [SerializeField] private float exhaustRate = 3.5f;
     [SerializeField] private float boostedExhaustRate = 7f;
+    [SerializeField, Min(0.02f)] private float trailProbeInterval = 1f / 30f;
 
     private AICar ai;
     private Rigidbody body;
@@ -22,6 +23,7 @@ public class AICarEffects : MonoBehaviour
     private Material exhaustMaterial;
     private readonly RaycastHit[] groundHits = new RaycastHit[16];
     private bool initialized;
+    private float nextTrailProbeTime;
 
     public void Initialize(AICar targetAI, Bounds bounds)
     {
@@ -109,8 +111,8 @@ public class AICarEffects : MonoBehaviour
         velocity.z = 0.15f;
         Gradient gradient = new Gradient();
         gradient.SetKeys(
-            new[] { new GradientColorKey(new Color(0.18f, 0.18f, 0.18f), 0f), new GradientColorKey(new Color(0.3f, 0.3f, 0.3f), 1f) },
-            new[] { new GradientAlphaKey(0.24f, 0f), new GradientAlphaKey(0.1f, 0.65f), new GradientAlphaKey(0f, 1f) }
+            new[] { new GradientColorKey(new Color(0.18f, 0.18f, 0.18f), 0f), new GradientColorKey(new Color(0.30f, 0.30f, 0.30f), 1f) },
+            new[] { new GradientAlphaKey(0.24f, 0f), new GradientAlphaKey(0.10f, 0.65f), new GradientAlphaKey(0f, 1f) }
         );
         ParticleSystem.ColorOverLifetimeModule color = exhaust.colorOverLifetime;
         color.enabled = true;
@@ -128,10 +130,21 @@ public class AICarEffects : MonoBehaviour
     {
         if (!initialized || ai == null)
             return;
-        bool moving = ai.CurrentSpeed >= minimumTrailSpeed;
-        bool canMark = GameManager.Instance != null && (GameManager.Instance.Phase == RacePhase.Racing || GameManager.Instance.Phase == RacePhase.Finished) && moving;
-        UpdateTrail(leftTrail, leftWheelPosition, canMark, ai.IsDrifting);
-        UpdateTrail(rightTrail, rightWheelPosition, canMark, ai.IsDrifting);
+
+        bool racing = GameManager.Instance != null && (GameManager.Instance.Phase == RacePhase.Racing || GameManager.Instance.Phase == RacePhase.Finished);
+        bool canMark = racing && ai.CurrentSpeed >= minimumTrailSpeed;
+        if (!canMark)
+        {
+            SetTrailActive(leftTrail, false);
+            SetTrailActive(rightTrail, false);
+        }
+        else if (Time.time >= nextTrailProbeTime)
+        {
+            nextTrailProbeTime = Time.time + Mathf.Max(0.02f, trailProbeInterval);
+            UpdateTrail(leftTrail, leftWheelPosition, true, ai.IsDrifting);
+            UpdateTrail(rightTrail, rightWheelPosition, true, ai.IsDrifting);
+        }
+
         ParticleSystem.EmissionModule emission = exhaust.emission;
         emission.rateOverTime = canMark ? (ai.IsDriftBoosted ? boostedExhaustRate : exhaustRate) : 0f;
         if (canMark && !exhaust.isPlaying)
@@ -187,7 +200,7 @@ public class AICarEffects : MonoBehaviour
 
     private void SetTrailActive(TrailRenderer trail, bool active)
     {
-        if (trail.emitting == active)
+        if (trail == null || trail.emitting == active)
             return;
         trail.emitting = active;
         if (active)

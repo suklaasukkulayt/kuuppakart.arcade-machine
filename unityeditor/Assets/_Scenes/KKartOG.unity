@@ -32954,6 +32954,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TriggerBlueCarRotation
   blueCarScript: {fileID: 215670167}
   requiredTag: Player
+  msgText: {fileID: 1233622128}
 --- !u!1001 &1261309872
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -34907,10 +34908,15 @@ MonoBehaviour:
   overspeedSlopeHold: 2
   climbAssistReserve: 1.5
   climbAssistSpeedFraction: 0.35
-  groundGraceTime: 0.08
-  graceSnapDistance: 0.1
   frictionlessCollider: 1
   interpolateBody: 1
+  collisionMode: 3
+  lockHeadingToSteering: 1
+  headingResyncAngle: 4
+  alignDeadzoneAngle: 0.35
+  restVerticalSpeed: 0.25
+  freezePhysicsRotationWhenGrounded: 1
+  showGroundDebug: 0
   stepLookAheadTime: 0.15
   stepUpMaxClimbSpeed: 5
   stepFaceMaxNormalY: 0.75
@@ -35194,6 +35200,7 @@ MonoBehaviour:
   minimumTrailSpeed: 2.5
   exhaustRate: 3.5
   boostedExhaustRate: 7
+  trailProbeInterval: 0.033333335
 --- !u!114 &1343382168
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -49,15 +49,18 @@ public class Tuomari : MonoBehaviour
     private float previousLapTime;
     private float finalRaceTime;
     private float hudRefreshTimer;
+    private float raceTimeHudRefreshTimer;
     private float allAIsFinishedAt = -1f;
     private int lastLeaderboardFinishCount = -1;
     private Coroutine victoryCameraRoutine;
     private CheckpointTarkistus[] orderedCheckpoints = new CheckpointTarkistus[0];
+    private CarIdentify[] cachedCars = new CarIdentify[0];
     private readonly Dictionary<CarIdentify, float> finishTimes = new Dictionary<CarIdentify, float>();
     private readonly Dictionary<CarIdentify, string> carDisplayNames = new Dictionary<CarIdentify, string>();
     private readonly Dictionary<string, int> aiNameCounts = new Dictionary<string, int>(System.StringComparer.OrdinalIgnoreCase);
+    private readonly List<RaceStanding> standingsBuffer = new List<RaceStanding>(16);
 
-    private class RaceStanding
+    private struct RaceStanding
     {
         public CarIdentify car;
         public float progress;
@@ -72,6 +75,7 @@ public class Tuomari : MonoBehaviour
         previousLapTime = 0f;
         finalRaceTime = 0f;
         hudRefreshTimer = 0f;
+        raceTimeHudRefreshTimer = 0f;
         allAIsFinishedAt = -1f;
         finishTimes.Clear();
         carDisplayNames.Clear();
@@ -104,9 +108,14 @@ public class Tuomari : MonoBehaviour
         if (!raceTimerStarted)
             return;
 
-        float elapsed = winnerDeclared ? finalRaceTime : Time.time - raceStartTime;
-        if (raceTimeHudText != null)
-            raceTimeHudText.text = FormatTime(elapsed);
+        raceTimeHudRefreshTimer -= Time.deltaTime;
+        if (raceTimeHudRefreshTimer <= 0f)
+        {
+            float elapsed = winnerDeclared ? finalRaceTime : Time.time - raceStartTime;
+            if (raceTimeHudText != null)
+                raceTimeHudText.text = FormatTime(elapsed);
+            raceTimeHudRefreshTimer = 0.01f;
+        }
 
         if (!winnerDeclared && GameManager.Instance != null && GameManager.Instance.Phase == RacePhase.Racing)
         {
@@ -199,12 +208,11 @@ public class Tuomari : MonoBehaviour
 
     private void CheckAIFinishTimeout()
     {
-        CarIdentify[] cars = FindObjectsByType<CarIdentify>(FindObjectsSortMode.None);
         int aiCount = 0;
         int aiFinished = 0;
-        for (int i = 0; i < cars.Length; i++)
+        for (int i = 0; i < cachedCars.Length; i++)
         {
-            CarIdentify car = cars[i];
+            CarIdentify car = cachedCars[i];
             if (car == null || !car.gameObject.activeInHierarchy || car.kind != CarKind.AI)
                 continue;
             aiCount++;
@@ -304,11 +312,14 @@ public class Tuomari : MonoBehaviour
 
     private List<RaceStanding> GetStandings()
     {
-        CarIdentify[] cars = FindObjectsByType<CarIdentify>(FindObjectsSortMode.None);
-        List<RaceStanding> standings = new List<RaceStanding>(cars.Length);
-        for (int i = 0; i < cars.Length; i++)
+        List<RaceStanding> standings = standingsBuffer;
+        standings.Clear();
+        if (standings.Capacity < cachedCars.Length)
+            standings.Capacity = cachedCars.Length;
+
+        for (int i = 0; i < cachedCars.Length; i++)
         {
-            CarIdentify car = cars[i];
+            CarIdentify car = cachedCars[i];
             if (car == null || !car.gameObject.activeInHierarchy)
                 continue;
             bool hasFinished = finishTimes.TryGetValue(car, out float finishTime);
@@ -371,7 +382,9 @@ public class Tuomari : MonoBehaviour
         {
             if (standings[i].car != null && standings[i].car.kind == CarKind.Player)
             {
-                playerPositionText.text = "POS: " + (i + 1) + "/" + standings.Count;
+                string position = "POS: " + (i + 1) + "/" + standings.Count;
+                if (playerPositionText.text != position)
+                    playerPositionText.text = position;
                 return;
             }
         }
@@ -387,13 +400,17 @@ public class Tuomari : MonoBehaviour
         if (leaderboardText != null)
         {
             leaderboardText.gameObject.SetActive(true);
-            leaderboardText.text = BuildLeaderboardText(standings);
+            string newText = BuildLeaderboardText(standings);
+            if (leaderboardText.text != newText)
+            {
+                leaderboardText.text = newText;
+                leaderboardText.ForceMeshUpdate();
+            }
             leaderboardText.fontSize = Mathf.Min(leaderboardText.fontSize, 30f);
             leaderboardText.enableAutoSizing = false;
             leaderboardText.textWrappingMode = TextWrappingModes.NoWrap;
             leaderboardText.overflowMode = TextOverflowModes.Overflow;
             leaderboardText.alignment = TextAlignmentOptions.TopLeft;
-            leaderboardText.ForceMeshUpdate();
         }
         lastLeaderboardFinishCount = finishTimes.Count;
         RefreshPlayerPosition(standings);
@@ -442,9 +459,11 @@ public class Tuomari : MonoBehaviour
                 activeCars.Add(cars[i]);
         }
         activeCars.Sort((a, b) => a.GetInstanceID().CompareTo(b.GetInstanceID()));
-        for (int i = 0; i < activeCars.Count; i++)
+        cachedCars = activeCars.ToArray();
+
+        for (int i = 0; i < cachedCars.Length; i++)
         {
-            CarIdentify car = activeCars[i];
+            CarIdentify car = cachedCars[i];
             if (car.kind == CarKind.Player)
                 carDisplayNames[car] = "Player";
             else

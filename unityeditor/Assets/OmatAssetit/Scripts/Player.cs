@@ -163,6 +163,13 @@ public class Player : MonoBehaviour
     private float lowEdgeStepTargetY;
     private float lowEdgeStepUntil;
     private readonly RaycastHit[] stepHits = new RaycastHit[8];
+    private float nextStepProbeTime;
+    private float cachedStepProbeTime;
+    private float cachedStepRise;
+    private float cachedStepTimeToReach;
+    private float cachedStepMoveSign;
+    private bool cachedStepResult;
+    private bool stepProbeCached;
     private bool headingValid;
     private float lockedYaw;
     private float lastWrittenYaw;
@@ -979,9 +986,12 @@ public class Player : MonoBehaviour
             ? Mathf.Sign(forwardSpeed)
             : (Mathf.Abs(input) > 0.1f ? Mathf.Sign(input) : 0f);
         if (moveSign == 0f)
+        {
+            stepProbeCached = false;
             return;
+        }
 
-        if (!DetectStepAhead(moveSign, Mathf.Abs(forwardSpeed), out float rise, out float timeToReach))
+        if (!GetStepAheadCached(moveSign, Mathf.Abs(forwardSpeed), out float rise, out float timeToReach))
             return;
 
         float climb = Mathf.Clamp(rise / Mathf.Max(timeToReach, 0.06f), 0.4f, Mathf.Max(0.5f, stepUpMaxClimbSpeed));
@@ -995,6 +1005,24 @@ public class Player : MonoBehaviour
             rb.linearVelocity = velocity;
         }
         ignoreBlockingUntil = Mathf.Max(ignoreBlockingUntil, Time.time + 0.1f);
+    }
+
+    private bool GetStepAheadCached(float moveSign, float speedAbs, out float rise, out float timeToReach)
+    {
+        bool directionChanged = !stepProbeCached || Mathf.Sign(moveSign) != Mathf.Sign(cachedStepMoveSign);
+        if (directionChanged || Time.time >= nextStepProbeTime)
+        {
+            cachedStepResult = DetectStepAhead(moveSign, speedAbs, out cachedStepRise, out cachedStepTimeToReach);
+            cachedStepMoveSign = moveSign;
+            cachedStepProbeTime = Time.time;
+            float interval = cachedStepResult ? 0.04f : 0.08f;
+            nextStepProbeTime = Time.time + interval;
+            stepProbeCached = true;
+        }
+
+        rise = cachedStepRise;
+        timeToReach = Mathf.Max(0.06f, cachedStepTimeToReach - (Time.time - cachedStepProbeTime));
+        return cachedStepResult;
     }
 
     private bool CastSolid(Vector3 origin, Vector3 direction, float distance, out RaycastHit best)
@@ -1182,8 +1210,9 @@ public class Player : MonoBehaviour
         if (groundCollider == null)
             return true;
         Vector3 closestPoint = groundCollider.ClosestPoint(hit.point);
-        float separation = Vector3.Distance(hit.point, closestPoint);
-        return separation <= Mathf.Max(0f, groundSnapDistance);
+        Vector3 separation = hit.point - closestPoint;
+        float snapDistance = Mathf.Max(0f, groundSnapDistance);
+        return separation.sqrMagnitude <= snapDistance * snapDistance;
     }
 
     private void UpdateBlockedSpeed(float dt, bool grounded)
