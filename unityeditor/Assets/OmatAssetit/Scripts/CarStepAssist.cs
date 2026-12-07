@@ -23,8 +23,9 @@ public sealed class CarStepAssist : MonoBehaviour
     private float contactUntil;
     private float nextAssistTime;
     private float assistingUntil;
-
+    private float assistVerticalSpeed;
     public bool IsAssisting => Time.time <= assistingUntil;
+    public float AssistVerticalSpeed => IsAssisting ? assistVerticalSpeed : 0f;
 
     private void Awake()
     {
@@ -72,6 +73,7 @@ public sealed class CarStepAssist : MonoBehaviour
 
         Vector3 velocity = body.linearVelocity;
         float climbSpeed = Mathf.Clamp(bestRise / Mathf.Max(0.02f, climbDuration), 0.45f, maxClimbSpeed);
+        assistVerticalSpeed = climbSpeed;
         if (velocity.y < climbSpeed)
             velocity.y = climbSpeed;
         body.linearVelocity = velocity;

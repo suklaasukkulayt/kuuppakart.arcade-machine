@@ -200,7 +200,7 @@ public class Player : MonoBehaviour
     private string debugText = string.Empty;
 
     private float VehicleStepMultiplier => rb == null ? 1f : Mathf.Lerp(0.9f, 1.35f, Mathf.InverseLerp(100f, 1500f, rb.mass));
-    private float EffectiveMaxStepHeight => Mathf.Min(maxStepHeight, stepHeightcap) * VehicleStepMultiplier;
+    private float EffectiveMaxStepHeight => Mathf.Max(0.65f, Mathf.Min(maxStepHeight, stepHeightcap)) * VehicleStepMultiplier;
     private float EffectiveLowObstacleHeight => Mathf.Min(lowObstacleHeight, stepHeightcap + 0.05f);
     private float EffectiveMaxSlopeAngle => Mathf.Clamp(Mathf.Max(maxSlopeAngle, 68f), 0f, 89f);
     private float EffectiveDriftBoostMinDuration => Mathf.Min(driftBoostMinDuration, 0.45f);
@@ -304,6 +304,19 @@ public class Player : MonoBehaviour
             rb = GetComponent<Rigidbody>();
         if (rb == null || sourceBody == null || sourceBody.isKinematic || isStunned || crashCooldownTimer > 0f)
             return;
+
+        Vector3 aiForward = sourceBody.transform.forward;
+        Vector3 fromAIToPlayer = hitDirection;
+        aiForward.y = 0f;
+        fromAIToPlayer.y = 0f;
+        if (aiForward.sqrMagnitude > 0.001f && fromAIToPlayer.sqrMagnitude > 0.001f)
+        {
+            aiForward.Normalize();
+            fromAIToPlayer.Normalize();
+            Vector3 relativeVelocity = rb.linearVelocity - sourceBody.linearVelocity;
+            if (Vector3.Dot(aiForward, fromAIToPlayer) < -0.25f && Vector3.Dot(relativeVelocity, aiForward) > 0.5f)
+                return;
+        }
 
         float totalMass = Mathf.Max(0.01f, sourceBody.mass + rb.mass);
         float transferredSpeed = impactSpeed * (2f * sourceBody.mass / totalMass);
@@ -1191,8 +1204,6 @@ public class Player : MonoBehaviour
             Vector3 basePoint = bottomCenter + right * lateral;
 
             if (!CastSolid(basePoint + up * lowHeight, dir, rayLength, out RaycastHit low))
-                continue;
-            if (low.normal.y > stepFaceMaxNormalY)
                 continue;
 
             Vector3 highOrigin = basePoint + up * highHeight;

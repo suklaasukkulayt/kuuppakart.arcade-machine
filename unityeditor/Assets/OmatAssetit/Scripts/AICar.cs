@@ -95,6 +95,7 @@ public class AICar : MonoBehaviour
     private bool converted;
     private bool isStunned;
     private float stunTimer;
+    private CarStepAssist stepAssist;
     private float currentSpeed;
     private float personalLaneOffset;
     private float currentLaneOffset;
@@ -501,6 +502,10 @@ public class AICar : MonoBehaviour
             velocity = Vector3.ProjectOnPlane(velocity, probeNormal);
         if (stepRise > 0.004f && Time.time <= stepRiseUntil)
             velocity.y += Mathf.Clamp(stepRise / 0.15f, 0.2f, 3f);
+        if (stepAssist == null)
+            stepAssist = GetComponent<CarStepAssist>();
+        if (stepAssist != null && stepAssist.IsAssisting)
+            velocity.y = Mathf.Max(velocity.y, stepAssist.AssistVerticalSpeed);
         rb.MovePosition(rb.position + velocity * dt);
     }
 
@@ -559,9 +564,10 @@ public class AICar : MonoBehaviour
                 float aboveBottom = frontHit.point.y - bounds.min.y;
                 float aboveSlope = frontHit.point.y - expectedY;
                 float stepMassMultiplier = rb != null ? Mathf.Lerp(0.9f, 1.35f, Mathf.InverseLerp(100f, 1500f, rb.mass)) : 1f;
-                if (aboveSlope > 0.004f && aboveBottom > 0.004f && aboveBottom <= maxStepHeight * stepMassMultiplier)
+                float allowedRise = Mathf.Max(maxStepHeight, 0.65f) * stepMassMultiplier;
+                if (aboveSlope > 0.004f && aboveBottom > 0.004f && aboveSlope <= allowedRise)
                 {
-                    stepRise = aboveBottom;
+                    stepRise = Mathf.Max(stepRise, aboveSlope);
                     stepRiseUntil = Time.time + edgeProbeInterval * 2.5f;
                 }
             }

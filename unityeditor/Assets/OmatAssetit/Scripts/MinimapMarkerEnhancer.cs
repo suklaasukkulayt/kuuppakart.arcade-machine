@@ -119,6 +119,7 @@ public class MinimapMarkerEnhancer : MonoBehaviour
             data.glow = glowTransform != null ? glowTransform.GetComponent<Image>() : null;
             data.glowRect = glowTransform as RectTransform;
             Color mapColor = isPlayer ? new Color(0.5f, 1f, 0.12f, 1f) : new Color(0.02f, 0.78f, 1f, 1f);
+            bool hasMinimapOverride = false;
 
             if (target != null)
             {
@@ -126,14 +127,17 @@ public class MinimapMarkerEnhancer : MonoBehaviour
                 if (info == null)
                     info = target.GetComponentInParent<CarAIInfo>();
                 if (info != null)
+                {
                     mapColor = info.carColor;
+                    hasMinimapOverride = info.carDefinition != null && info.carDefinition.overrideMinimapColor;
+                }
             }
             else if (data.core != null)
             {
                 mapColor = data.core.color;
             }
 
-            if (isAI)
+            if (isAI && !hasMinimapOverride)
                 mapColor = BrightenAIColor(mapColor);
 
             if (data.core != null)
