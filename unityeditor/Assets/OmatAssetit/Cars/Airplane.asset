@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ca2103f79c001d4ba18b4ac4855ff56, type: 3}
+  m_Name: Airplane
+  m_EditorClassIdentifier: Assembly-CSharp::CarDefinition
+  id: airplane
+  displayName: AIRPLANE??
+  description: A LITERAL AIRPLANE?! HOW IS THIS ALLOWED
+  visualPrefab: {fileID: 3799732381268282331, guid: 7da7f9f2fecda974c9b3e16e28330244,
+    type: 3}
+  visualLocalPosition: {x: 0, y: 0, z: 0}
+  visualLocalEulerAngles: {x: 0, y: 0, z: 0}
+  visualLocalScale: {x: 1, y: 1, z: 1}
+  scale: 2.5
+  applyStatsToPlayer: 1
+  topSpeed: 12.6
+  acceleration: 8.6
+  boostMaxSpeed: 16.8
+  boostAcceleration: 13.7
+  boostDuration: 1.3
+  boostCooldown: 7.5
+  turnSpeed: 88.6
+  brakePower: 5.8
+  driftMinSpeed: 140.26
+  driftTurnThreshold: 0.05
+  driftYawMultiplier: 1.6
+  driftLateralAcceleration: 25
+  driftLateralSpeed: 6.5
+  driftRecoveryGrip: 9
+  driftBodyAngle: 17.7
+  driftBodyYawSpeed: 120
+  rigidbodyMass: 5000
+  overrideMinimapColor: 0
+  minimapColor: {r: 0.7169812, g: 0.5848318, b: 0, a: 1}

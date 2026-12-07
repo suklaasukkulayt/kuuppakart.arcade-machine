@@ -48,9 +48,7 @@ public class AIOpponentSpawner : MonoBehaviour
             return;
         }
 
-        int requested = DifficultyManager.Instance != null && DifficultyManager.Instance.SelectedAICount > 0
-            ? DifficultyManager.Instance.SelectedAICount
-            : startValue;
+        int requested = DifficultyManager.Instance != null && DifficultyManager.Instance.SelectedAICount > 0 ? DifficultyManager.Instance.SelectedAICount : startValue;
         int minimum = DifficultyManager.Instance != null && DifficultyManager.Instance.SelectedDifficulty == Difficulty.Hard ? 2 : 1;
         requested = Mathf.Clamp(requested, minimum, maxSpawnCount);
 
