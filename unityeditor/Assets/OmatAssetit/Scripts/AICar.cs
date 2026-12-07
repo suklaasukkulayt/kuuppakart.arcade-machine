@@ -51,6 +51,33 @@ public class AICar : MonoBehaviour
     [Min(0f)] public float driftBoostDuration = 1.25f;
     [Min(0f)] public float driftBoostCooldown = 0.65f;
 
+    [Header("Drift style (tight corners)")]
+    [Min(5f)] public float driftEnterAngle = 30f;
+    [Min(2f)] public float driftExitAngle = 14f;
+    [Range(0f, 1.5f)] public float driftCurveWeight = 0.8f;
+    [Range(0f, 40f)] public float driftBodyAngle = 22f;
+    [Min(0f)] public float driftBodyYawSpeed = 160f;
+    [Min(0.05f)] public float driftMinTime = 0.3f;
+    [Min(0f)] public float driftSlideSpeed = 0.6f;
+
+    [Header("Edge awareness")]
+    public bool enableEdgeAwareness = true;
+    [Min(0.5f)] public float edgeProbeAhead = 3.5f;
+    [Min(0f)] public float edgeProbeAheadPerSpeed = 0.3f;
+    [Min(0.2f)] public float edgeProbeSide = 1.4f;
+    [Min(0.1f)] public float edgeDropThreshold = 0.7f;
+    [Min(0.5f)] public float edgeProbeHeight = 1.2f;
+    [Min(0f)] public float edgePushDistance = 4.5f;
+    [Range(0.3f, 1f)] public float edgeSpeedMultiplier = 0.75f;
+    [Min(0.02f)] public float edgeProbeInterval = 0.04f;
+    [Min(0f)] public float respawnFallDistance = 6f;
+
+    [Header("Low steps")]
+    [Min(0f)] public float maxStepHeight = 0.4f;
+
+    [Header("Pedestrian")]
+    public bool isPedestrian = false;
+
     [Header("Effects")]
     public LayerMask groundMask = ~0;
 
@@ -62,7 +89,10 @@ public class AICar : MonoBehaviour
     [Range(0f, 1f)] public float spinImpactFactor = 0.12f;
 
     private static readonly List<AICar> activeCars = new List<AICar>();
+    private readonly RaycastHit[] probeHits = new RaycastHit[8];
     private Rigidbody rb;
+    private Collider bodyCollider;
+    private bool converted;
     private bool isStunned;
     private float stunTimer;
     private float currentSpeed;
@@ -73,18 +103,35 @@ public class AICar : MonoBehaviour
     private float driftRunTimer;
     private float driftBoostTimer;
     private float driftBoostCooldownTimer;
+    private float driftAngle;
     private bool wasDrifting;
+    private Quaternion pathRotation = Quaternion.identity;
+    private bool pathRotationValid;
+    private float edgeLeft;
+    private float edgeRight;
+    private float edgeAhead;
+    private float edgeBias;
+    private bool probeGrounded;
+    private Vector3 probeNormal = Vector3.up;
+    private float stepRise;
+    private float stepRiseUntil;
+    private float nextProbeTime;
+    private int lastTouchedWaypoint = -1;
+    private float respawnCooldownUntil;
 
-    public Vector3 CurrentVelocity => isStunned ? Vector3.zero : transform.forward * currentSpeed + transform.right * driftLateralVelocity;
+    public Vector3 CurrentVelocity => isStunned ? Vector3.zero : (pathRotation * Vector3.forward) * currentSpeed + (pathRotation * Vector3.right) * driftLateralVelocity;
     public bool LapArmed { get; private set; }
     public bool IsDrifting { get; private set; }
     public bool IsDriftBoosted => driftBoostTimer > 0f;
     public float CurrentSpeed => currentSpeed;
+    public bool IsPedestrian => isPedestrian || GetComponentInChildren<CityPeople.CityPeople>(true) != null;
 
     private float DriftBoostStrength => driftBoostDuration > 0f ? Mathf.Clamp01(driftBoostTimer / driftBoostDuration) : 0f;
 
     private void OnEnable()
     {
+        if (converted)
+            return;
         if (!activeCars.Contains(this))
             activeCars.Add(this);
     }
@@ -96,15 +143,34 @@ public class AICar : MonoBehaviour
 
     private void Awake()
     {
+        if (IsPedestrian)
+        {
+            ConvertToPedestrian();
+            return;
+        }
+
         rb = GetComponent<Rigidbody>();
+        bodyCollider = GetComponent<Collider>();
         if (GetComponent<PelaajanKierrosTarkastus>() == null)
             gameObject.AddComponent<PelaajanKierrosTarkastus>();
+    }
+
+    private void ConvertToPedestrian()
+    {
+        converted = true;
+        PedestrianWalker walker = GetComponent<PedestrianWalker>();
+        if (walker == null)
+            walker = gameObject.AddComponent<PedestrianWalker>();
+        walker.Setup(waypoints, speed);
+        DestroyImmediate(this);
     }
 
     private void Start()
     {
         if (rb == null)
             rb = GetComponent<Rigidbody>();
+        if (bodyCollider == null)
+            bodyCollider = GetComponent<Collider>();
         AssignPersonalLane();
         laneNoiseSeed = Random.Range(0f, 1000f);
         currentLaneOffset = personalLaneOffset;
@@ -118,12 +184,15 @@ public class AICar : MonoBehaviour
         }
 
         speed *= Random.Range(1f - speedVariation, 1f + speedVariation);
+        EnsurePathRotation();
     }
 
     public void PrepareForSpawn(Transform[] assignedWaypoints, Vector3 position, Quaternion rotation)
     {
         if (rb == null)
             rb = GetComponent<Rigidbody>();
+        if (bodyCollider == null)
+            bodyCollider = GetComponent<Collider>();
         if (assignedWaypoints != null && assignedWaypoints.Length > 0)
             waypoints = assignedWaypoints;
         currentWaypointIndex = 0;
@@ -133,6 +202,9 @@ public class AICar : MonoBehaviour
         driftRunTimer = 0f;
         driftBoostTimer = 0f;
         driftBoostCooldownTimer = 0f;
+        driftAngle = 0f;
+        edgeBias = 0f;
+        stepRise = 0f;
         wasDrifting = false;
         IsDrifting = false;
         isStunned = false;
@@ -143,11 +215,24 @@ public class AICar : MonoBehaviour
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
         transform.SetPositionAndRotation(position, rotation);
+        pathRotationValid = false;
+        EnsurePathRotation();
+        lastTouchedWaypoint = -1;
     }
 
     public void ConsumeLap()
     {
         LapArmed = false;
+    }
+
+    private void EnsurePathRotation()
+    {
+        if (pathRotationValid || rb == null)
+            return;
+        Vector3 flatForward = rb.rotation * Vector3.forward;
+        flatForward.y = 0f;
+        pathRotation = flatForward.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(flatForward.normalized, Vector3.up) : Quaternion.identity;
+        pathRotationValid = true;
     }
 
     private void AssignPersonalLane()
@@ -206,8 +291,11 @@ public class AICar : MonoBehaviour
         driftLateralVelocity = 0f;
         driftRunTimer = 0f;
         driftBoostTimer = 0f;
+        driftAngle = 0f;
+        stepRise = 0f;
         IsDrifting = false;
         wasDrifting = false;
+        pathRotationValid = false;
     }
 
     private void EndStun()
@@ -223,6 +311,56 @@ public class AICar : MonoBehaviour
         velocity.x = 0f;
         velocity.z = 0f;
         rb.linearVelocity = velocity;
+        pathRotationValid = false;
+    }
+
+    private void RespawnAtLastWaypoint()
+    {
+        int count = waypoints.Length;
+        int index = lastTouchedWaypoint;
+        Transform point = waypoints[index];
+        Transform next = waypoints[(index + 1) % count];
+        Vector3 position = point.position;
+        Vector3 toNext = next != null ? next.position - point.position : transform.forward;
+        toNext.y = 0f;
+        Quaternion rotation = toNext.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(toNext.normalized, Vector3.up) : rb.rotation;
+
+        float groundY = position.y;
+        int hitCount = Physics.RaycastNonAlloc(position + Vector3.up * 3f, Vector3.down, probeHits, 10f, groundMask, QueryTriggerInteraction.Ignore);
+        float bestDistance = float.MaxValue;
+        for (int i = 0; i < hitCount; i++)
+        {
+            RaycastHit hit = probeHits[i];
+            if (hit.collider == null || hit.collider.transform.IsChildOf(transform) || hit.collider.attachedRigidbody != null)
+                continue;
+            if (hit.distance < bestDistance)
+            {
+                bestDistance = hit.distance;
+                groundY = hit.point.y;
+            }
+        }
+        float bottomOffset = bodyCollider != null ? Mathf.Max(0f, rb.position.y - bodyCollider.bounds.min.y) : 0f;
+        position.y = groundY + bottomOffset + 0.15f;
+
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+        rb.position = position;
+        rb.rotation = rotation;
+        transform.SetPositionAndRotation(position, rotation);
+        currentWaypointIndex = (index + 1) % count;
+        currentSpeed = 0f;
+        driftLateralVelocity = 0f;
+        driftRunTimer = 0f;
+        driftBoostTimer = 0f;
+        driftAngle = 0f;
+        edgeBias = 0f;
+        stepRise = 0f;
+        IsDrifting = false;
+        wasDrifting = false;
+        isStunned = false;
+        pathRotationValid = false;
+        respawnCooldownUntil = Time.time + 1.5f;
+        EnsurePathRotation();
     }
 
     private void FixedUpdate()
@@ -230,6 +368,9 @@ public class AICar : MonoBehaviour
         if (GameManager.Instance == null || (GameManager.Instance.Phase != RacePhase.Racing && GameManager.Instance.Phase != RacePhase.Finished))
             return;
         float dt = Time.fixedDeltaTime;
+
+        if (respawnFallDistance > 0f && lastTouchedWaypoint >= 0 && Time.time >= respawnCooldownUntil && waypoints != null && lastTouchedWaypoint < waypoints.Length && waypoints[lastTouchedWaypoint] != null && rb.position.y < waypoints[lastTouchedWaypoint].position.y - respawnFallDistance)
+            RespawnAtLastWaypoint();
 
         if (isStunned)
         {
@@ -242,45 +383,54 @@ public class AICar : MonoBehaviour
         if (waypoints == null || waypoints.Length == 0)
             return;
 
+        EnsurePathRotation();
         AdvanceWaypointIfNeeded();
         if (!TryGetWaypointPosition(currentWaypointIndex, out _))
             return;
 
-        float desiredLaneOffset = GetDesiredLaneOffset();
+        UpdateEnvironmentProbes(dt);
+
+        float desiredLaneOffset = GetDesiredLaneOffset() * (1f - Mathf.Abs(edgeBias));
         currentLaneOffset = Mathf.MoveTowards(currentLaneOffset, desiredLaneOffset, laneChangeSpeed * dt);
         float lookAhead = Mathf.Clamp(minLookAheadDistance + currentSpeed * lookAheadPerSpeed, minLookAheadDistance, 8f);
         Vector3 target = GetLookAheadPoint(lookAhead);
+        Vector3 farTarget = GetLookAheadPoint(lookAhead * 2.2f + 2f);
+
+        Vector3 forward = pathRotation * Vector3.forward;
+        forward.y = 0f;
+        if (forward.sqrMagnitude < 0.0001f)
+            forward = transform.forward;
+        forward.Normalize();
+        Vector3 pathRight = Vector3.Cross(Vector3.up, forward);
+        target += pathRight * (edgeBias * edgePushDistance);
+
         Vector3 direction = target - rb.position;
         direction.y = 0f;
         if (direction.sqrMagnitude < 0.0001f)
             return;
 
-        Vector3 forward = rb.rotation * Vector3.forward;
-        forward.y = 0f;
-        if (forward.sqrMagnitude < 0.0001f)
-            forward = transform.forward;
-        forward.Normalize();
         Vector3 desiredDirection = direction.normalized;
         float headingAngle = Vector3.SignedAngle(forward, desiredDirection, Vector3.up);
-        float steer = Mathf.Clamp(headingAngle / 60f, -1f, 1f);
         float absAngle = Mathf.Abs(headingAngle);
-
-        Quaternion targetRotation = Quaternion.LookRotation(desiredDirection, Vector3.up);
-        float turnResponse = Mathf.Max(0.1f, rotationSpeed) * Mathf.Lerp(1f, 2.1f, Mathf.InverseLerp(30f, 120f, absAngle));
-        float turnBlend = 1f - Mathf.Exp(-turnResponse * dt);
-        Quaternion newRotation = Quaternion.Slerp(rb.rotation, targetRotation, turnBlend);
-        rb.angularVelocity = Vector3.zero;
-        rb.MoveRotation(newRotation);
+        Vector3 toNear = target - rb.position;
+        Vector3 toFar = farTarget - target;
+        toNear.y = 0f;
+        toFar.y = 0f;
+        float curveAngle = toNear.sqrMagnitude > 0.01f && toFar.sqrMagnitude > 0.01f ? Vector3.SignedAngle(toNear, toFar, Vector3.up) : 0f;
+        float demand = Mathf.Max(absAngle, Mathf.Abs(curveAngle) * driftCurveWeight);
+        float turnSign = absAngle > 6f ? Mathf.Sign(headingAngle) : (curveAngle >= 0f ? 1f : -1f);
 
         if (driftBoostTimer > 0f)
             driftBoostTimer = Mathf.Max(0f, driftBoostTimer - dt);
         if (driftBoostCooldownTimer > 0f)
             driftBoostCooldownTimer = Mathf.Max(0f, driftBoostCooldownTimer - dt);
 
-        float cornerFactor = Mathf.InverseLerp(12f, 70f, absAngle);
+        float cornerFactor = Mathf.Max(Mathf.InverseLerp(12f, 70f, absAngle), Mathf.InverseLerp(20f, 90f, Mathf.Abs(curveAngle)) * 0.85f);
         float cornerSpeedScale = Mathf.Lerp(1f, cornerSpeedMultiplier, cornerFactor);
         if (absAngle > 110f)
             cornerSpeedScale = Mathf.Min(cornerSpeedScale, 0.32f);
+        float edgeSlow = Mathf.Lerp(1f, edgeSpeedMultiplier, Mathf.Max(Mathf.Abs(edgeBias), edgeAhead * 0.6f));
+        cornerSpeedScale *= edgeSlow;
         float targetSpeed = speed * cornerSpeedScale + driftBoostSpeedBonus * DriftBoostStrength;
         float speedT = targetSpeed > 0.01f ? Mathf.Clamp01(currentSpeed / targetSpeed) : 1f;
         float accel = acceleration * Mathf.Lerp(1f, topSpeedAccelerationFactor, speedT * speedT);
@@ -290,11 +440,11 @@ public class AICar : MonoBehaviour
             accel = Mathf.Max(accel * 2.8f, 8f);
         currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, accel * dt);
 
-        float safeDriftThreshold = Mathf.Clamp(Mathf.Max(driftSteerThreshold, 0.48f), 0.48f, 0.85f);
-        bool wantsDrift = enableDrifting
-            && currentSpeed >= driftMinSpeed
-            && Mathf.Abs(steer) >= safeDriftThreshold
-            && absAngle <= 68f;
+        bool canDrift = enableDrifting && currentSpeed >= driftMinSpeed && absAngle <= 100f && edgeAhead < 0.5f;
+        float driftThreshold = IsDrifting ? driftExitAngle : driftEnterAngle;
+        bool wantsDrift = canDrift && demand >= driftThreshold;
+        if (!wantsDrift && canDrift && IsDrifting && driftRunTimer < driftMinTime)
+            wantsDrift = true;
         IsDrifting = wantsDrift;
         if (IsDrifting)
         {
@@ -313,17 +463,131 @@ public class AICar : MonoBehaviour
             wasDrifting = false;
         }
 
-        float maxLateralSpeed = Mathf.Min(driftLateralSpeed, 0.85f);
-        float targetLateralSpeed = IsDrifting ? -Mathf.Sign(steer) * maxLateralSpeed : 0f;
+        Quaternion targetRotation = Quaternion.LookRotation(desiredDirection, Vector3.up);
+        float turnResponse = Mathf.Max(0.1f, rotationSpeed) * Mathf.Lerp(1f, 2.1f, Mathf.InverseLerp(30f, 120f, absAngle));
+        if (IsDrifting)
+            turnResponse *= driftYawMultiplier;
+        float turnBlend = 1f - Mathf.Exp(-turnResponse * dt);
+        pathRotation = Quaternion.Slerp(pathRotation, targetRotation, turnBlend);
+
+        float targetDriftAngle = IsDrifting ? turnSign * Mathf.Min(driftBodyAngle, demand * 0.55f) : 0f;
+        driftAngle = Mathf.MoveTowards(driftAngle, targetDriftAngle, driftBodyYawSpeed * dt);
+        Quaternion bodyRotation = pathRotation * Quaternion.Euler(0f, driftAngle, 0f);
+        rb.angularVelocity = Vector3.zero;
+        rb.MoveRotation(bodyRotation);
+
+        float outwardEdge = -turnSign > 0f ? edgeRight : edgeLeft;
+        float maxSlide = Mathf.Min(driftLateralSpeed, driftSlideSpeed) * (1f - outwardEdge);
+        float targetLateralSpeed = IsDrifting ? -turnSign * maxSlide : 0f;
         float lateralRate = IsDrifting ? Mathf.Clamp(driftLateralAcceleration, 2f, 8f) : Mathf.Max(driftRecoveryGrip, 9f);
         driftLateralVelocity = Mathf.MoveTowards(driftLateralVelocity, targetLateralSpeed, lateralRate * dt);
-        driftLateralVelocity = Mathf.Clamp(driftLateralVelocity, -maxLateralSpeed, maxLateralSpeed);
+        driftLateralVelocity = Mathf.Clamp(driftLateralVelocity, -driftSlideSpeed, driftSlideSpeed);
 
-        Vector3 moveForward = newRotation * Vector3.forward;
-        Vector3 moveRight = newRotation * Vector3.right;
+        Vector3 moveForward = pathRotation * Vector3.forward;
+        Vector3 moveRight = pathRotation * Vector3.right;
         Vector3 velocity = moveForward * currentSpeed + moveRight * driftLateralVelocity;
         velocity.y = 0f;
+        if (probeGrounded && probeNormal.y > 0.5f)
+            velocity = Vector3.ProjectOnPlane(velocity, probeNormal);
+        if (stepRise > 0.004f && Time.time <= stepRiseUntil)
+            velocity.y += Mathf.Clamp(stepRise / 0.15f, 0.2f, 3f);
         rb.MovePosition(rb.position + velocity * dt);
+    }
+
+    private void UpdateEnvironmentProbes(float dt)
+    {
+        if (!enableEdgeAwareness)
+        {
+            edgeLeft = 0f;
+            edgeRight = 0f;
+            edgeAhead = 0f;
+            edgeBias = Mathf.MoveTowards(edgeBias, 0f, 5f * dt);
+            return;
+        }
+
+        if (Time.time >= nextProbeTime)
+        {
+            nextProbeTime = Time.time + edgeProbeInterval;
+            RunProbes();
+        }
+
+        float desiredBias = Mathf.Clamp(edgeLeft - edgeRight, -1f, 1f);
+        edgeBias = Mathf.MoveTowards(edgeBias, desiredBias, 5f * dt);
+    }
+
+    private void RunProbes()
+    {
+        Vector3 position = rb.position;
+        Vector3 forward = pathRotation * Vector3.forward;
+        forward.y = 0f;
+        forward.Normalize();
+        Vector3 right = Vector3.Cross(Vector3.up, forward);
+
+        probeGrounded = SampleGround(position, out RaycastHit centerHit);
+        probeNormal = probeGrounded ? centerHit.normal : Vector3.up;
+        float centerY = probeGrounded ? centerHit.point.y : position.y;
+        Vector3 planeNormal = probeNormal.y > 0.5f ? probeNormal : Vector3.up;
+
+        float ahead = edgeProbeAhead + currentSpeed * edgeProbeAheadPerSpeed;
+        float leftNear = EdgeSeverity(position, -right * edgeProbeSide + forward * (ahead * 0.5f), centerY, planeNormal);
+        float leftFar = EdgeSeverity(position, -right * edgeProbeSide + forward * ahead, centerY, planeNormal);
+        float rightNear = EdgeSeverity(position, right * edgeProbeSide + forward * (ahead * 0.5f), centerY, planeNormal);
+        float rightFar = EdgeSeverity(position, right * edgeProbeSide + forward * ahead, centerY, planeNormal);
+        edgeLeft = Mathf.Max(leftNear, leftFar * 0.7f);
+        edgeRight = Mathf.Max(rightNear, rightFar * 0.7f);
+        edgeAhead = EdgeSeverity(position, forward * ahead, centerY, planeNormal);
+
+        stepRise = 0f;
+        if (bodyCollider != null)
+        {
+            Bounds bounds = bodyCollider.bounds;
+            float frontExtent = Mathf.Abs(forward.x) * bounds.extents.x + Mathf.Abs(forward.z) * bounds.extents.z;
+            if (SampleGround(position + forward * (frontExtent + 0.25f), out RaycastHit frontHit) && frontHit.normal.y > 0.5f)
+            {
+                Vector3 delta = frontHit.point - new Vector3(position.x, centerY, position.z);
+                float expectedY = centerY - (planeNormal.x * delta.x + planeNormal.z * delta.z) / planeNormal.y;
+                float aboveBottom = frontHit.point.y - bounds.min.y;
+                float aboveSlope = frontHit.point.y - expectedY;
+                if (aboveSlope > 0.004f && aboveBottom > 0.004f && aboveBottom <= maxStepHeight)
+                {
+                    stepRise = aboveBottom;
+                    stepRiseUntil = Time.time + edgeProbeInterval * 2.5f;
+                }
+            }
+        }
+
+    }
+
+    private float EdgeSeverity(Vector3 origin, Vector3 offset, float centerY, Vector3 planeNormal)
+    {
+        Vector3 point = origin + offset;
+        if (!SampleGround(point, out RaycastHit hit))
+            return 1f;
+        float expectedY = centerY - (planeNormal.x * offset.x + planeNormal.z * offset.z) / planeNormal.y;
+        return hit.point.y < expectedY - edgeDropThreshold ? 1f : 0f;
+    }
+
+    private bool SampleGround(Vector3 worldPosition, out RaycastHit best)
+    {
+        Vector3 origin = new Vector3(worldPosition.x, rb.position.y + edgeProbeHeight, worldPosition.z);
+        float length = edgeProbeHeight + edgeDropThreshold + 4f;
+        int count = Physics.RaycastNonAlloc(origin, Vector3.down, probeHits, length, groundMask, QueryTriggerInteraction.Ignore);
+        best = default;
+        float bestDistance = float.MaxValue;
+        bool found = false;
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit hit = probeHits[i];
+            if (hit.collider == null || hit.collider.transform.IsChildOf(transform) || hit.collider.attachedRigidbody != null)
+                continue;
+            if (hit.distance < bestDistance)
+            {
+                bestDistance = hit.distance;
+                best = hit;
+                found = true;
+            }
+        }
+        return found;
     }
 
     private void AdvanceWaypointIfNeeded()
@@ -346,6 +610,7 @@ public class AICar : MonoBehaviour
             if (!reached && !passed)
                 break;
 
+            lastTouchedWaypoint = currentWaypointIndex;
             currentWaypointIndex = (currentWaypointIndex + 1) % waypoints.Length;
             if (currentWaypointIndex == 0)
                 LapArmed = true;
@@ -434,8 +699,8 @@ public class AICar : MonoBehaviour
         if (!enableOvertaking || activeCars.Count < 2 || laneLimit <= 0.01f)
             return normalOffset;
 
-        Vector3 carForward = rb.rotation * Vector3.forward;
-        Vector3 carRight = rb.rotation * Vector3.right;
+        Vector3 carForward = pathRotation * Vector3.forward;
+        Vector3 carRight = pathRotation * Vector3.right;
         carForward.y = 0f;
         carRight.y = 0f;
         carForward.Normalize();

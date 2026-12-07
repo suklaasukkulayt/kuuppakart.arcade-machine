@@ -19,7 +19,7 @@ MonoBehaviour:
     width: 1920
     height: 1109
   m_ShowMode: 4
-  m_Title: Game
+  m_Title: Scene
   m_RootView: {fileID: 3}
   m_MinSize: {x: 875, y: 332}
   m_MaxSize: {x: 10000, y: 10000}
@@ -324,7 +324,7 @@ MonoBehaviour:
   m_ShowGizmos: 0
   m_TargetDisplay: 0
   m_ClearColor: {r: 0, g: 0, b: 0, a: 0}
-  m_TargetSize: {x: 1111, y: 625}
+  m_TargetSize: {x: 1280, y: 720}
   m_TextureFilterMode: 0
   m_TextureHideFlags: 61
   m_RenderIMGUI: 1
@@ -333,16 +333,16 @@ MonoBehaviour:
   m_VSyncEnabled: 0
   m_Gizmos: 0
   m_Stats: 0
-  m_SelectedSizes: 01000000000000000000000000000000000000000000000000000000000000000000000000000000
+  m_SelectedSizes: 08000000000000000000000000000000000000000000000000000000000000000000000000000000
   m_ZoomArea:
     m_HRangeLocked: 0
     m_VRangeLocked: 0
     hZoomLockedByDefault: 0
     vZoomLockedByDefault: 0
-    m_HBaseRangeMin: -555.5
-    m_HBaseRangeMax: 555.5
-    m_VBaseRangeMin: -312.5
-    m_VBaseRangeMax: 312.5
+    m_HBaseRangeMin: -640
+    m_HBaseRangeMax: 640
+    m_VBaseRangeMin: -360
+    m_VBaseRangeMax: 360
     m_HAllowExceedBaseRangeMin: 1
     m_HAllowExceedBaseRangeMax: 1
     m_VAllowExceedBaseRangeMin: 1
@@ -362,7 +362,7 @@ MonoBehaviour:
       y: 21
       width: 1211
       height: 625
-    m_Scale: {x: 1, y: 1}
+    m_Scale: {x: 0.86805564, y: 0.8680556}
     m_Translation: {x: 605.5, y: 312.5}
     m_MarginLeft: 0
     m_MarginRight: 0
@@ -370,12 +370,12 @@ MonoBehaviour:
     m_MarginBottom: 0
     m_LastShownAreaInsideMargins:
       serializedVersion: 2
-      x: -605.5
-      y: -312.5
-      width: 1211
-      height: 625
+      x: -697.53595
+      y: -360
+      width: 1395.0719
+      height: 720
     m_MinimalGUI: 1
-  m_defaultScale: 1
+  m_defaultScale: 0.8680556
   m_LastWindowPixelSize: {x: 1211, y: 646}
   m_ClearInEditMode: 1
   m_NoCameraWarning: 1
@@ -862,9 +862,9 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: 99.062195, y: -10.04248, z: 26.244282}
+    m_Target: {x: 81.015625, y: -75.86221, z: 190.78423}
     speed: 2
-    m_Value: {x: 99.062195, y: -10.04248, z: 26.244282}
+    m_Value: {x: 81.015625, y: -75.86221, z: 190.78423}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -910,13 +910,13 @@ MonoBehaviour:
     m_GridAxis: 1
     m_gridOpacity: 0.5
   m_Rotation:
-    m_Target: {x: 0.22264661, y: 0.20583308, z: -0.048158277, w: 0.95172894}
+    m_Target: {x: 0.19842263, y: -0.025319308, z: 0.005066112, w: 0.97981507}
     speed: 2
-    m_Value: {x: -0.22264661, y: -0.20583308, z: 0.048158277, w: -0.9517289}
+    m_Value: {x: -0.19842263, y: 0.02531931, z: -0.005066112, w: -0.9798151}
   m_Size:
-    m_Target: 12.124355
+    m_Target: 100.4057
     speed: 2
-    m_Value: 12.124355
+    m_Value: 100.4057
   m_Ortho:
     m_Target: 0
     speed: 2
@@ -1090,7 +1090,7 @@ MonoBehaviour:
     m_SkipHidden: 0
     m_SearchArea: 1
     m_Folders:
-    - Assets/OmatAssetit/Scripts
+    - Assets
     m_Globs: []
     m_ProductIds: 
     m_AnyWithAssetOrigin: 0
@@ -1100,15 +1100,15 @@ MonoBehaviour:
   m_ViewMode: 1
   m_StartGridSize: 67
   m_LastFolders:
-  - Assets/OmatAssetit/Scripts
+  - Assets
   m_LastFoldersGridSize: 67
   m_LastProjectPath: C:\UNITY\ajopeli\unityeditor
   m_LockTracker:
     m_IsLocked: 0
   m_FolderTreeState:
-    scrollPos: {x: 0, y: 319}
-    m_SelectedIDs: e6e10000
-    m_LastClickedID: 57830
+    scrollPos: {x: 0, y: 0}
+    m_SelectedIDs: cce00000
+    m_LastClickedID: 57548
     m_ExpandedIDs: 00000000bce00000bee00000c0e00000c2e00000c4e00000c6e00000c8e00000cae00000cce00000cee00000d0e00000d2e00000d4e00000d6e00000d8e00000dae00000dce00000dee00000e0e00000e2e00000e4e00000e6e00000e8e00000eae00000ece00000eee00000f0e00000f2e00000f4e00000f6e00000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
@@ -1166,7 +1166,7 @@ MonoBehaviour:
   m_ListAreaState:
     m_SelectedInstanceIDs: 
     m_LastClickedInstanceID: 0
-    m_HadKeyboardFocusLastEvent: 1
+    m_HadKeyboardFocusLastEvent: 0
     m_ExpandedInstanceIDs: c6230000d6e00000f6e00000b0c400006ef2000042d7000060ac00001eee0000042901000e2901008e1e010038c80000e8c10000eec1000004cd000038be00004eb103003a6c030004d9000002030000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
@@ -1219,9 +1219,9 @@ MonoBehaviour:
   m_Pos:
     serializedVersion: 2
     x: 0
-    y: 756
+    y: 751
     width: 1463
-    height: 350
+    height: 355
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0

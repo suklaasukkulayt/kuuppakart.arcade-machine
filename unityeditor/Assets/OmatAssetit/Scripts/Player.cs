@@ -135,6 +135,16 @@ public class Player : MonoBehaviour
     [Min(0f)] public float restVerticalSpeed = 0.25f;
     public bool freezePhysicsRotationWhenGrounded = true;
 
+    [Header("Micro steps and terrain jitter")]
+    [Min(0.1f)] public float stepHeightcap = 0.5f;
+    [Min(0f)] public float microLipIgnoreHeight = 0.08f;
+    [Min(0.001f)] public float microStepMinRise = 0.004f;
+    [Min(0.002f)] public float stepProbeLowHeight = 0.012f;
+    [Min(0f)] public float groundNormalNoiseAngle = 6f;
+    [Min(0.5f)] public float groundNormalSlowRate = 5f;
+    [Min(0.5f)] public float slopeAccelSmoothing = 8f;
+    [Range(0f, 6f)] public float minFlatSlopeDeadzone = 3f;
+
     [Header("Debug")]
     public bool showGroundDebug = false;
 
@@ -153,6 +163,9 @@ public class Player : MonoBehaviour
     public float wallExtraBounce = 3f;
     public float wallExtraSpin = 4f;
 
+    private Vector3 smoothedGroundNormal = Vector3.up;
+    private bool smoothedNormalValid;
+    private float smoothedSlopeAccel;
     private float blockedTimer;
     private float ignoreBlockingUntil;
     private readonly RaycastHit[] groundHits = new RaycastHit[8];
@@ -185,6 +198,8 @@ public class Player : MonoBehaviour
     private float debugWindowStart;
     private string debugText = string.Empty;
 
+    private float EffectiveMaxStepHeight => Mathf.Min(maxStepHeight, stepHeightcap);
+    private float EffectiveLowObstacleHeight => Mathf.Min(lowObstacleHeight, stepHeightcap + 0.05f);
     private float EffectiveMaxSlopeAngle => Mathf.Clamp(Mathf.Max(maxSlopeAngle, 68f), 0f, 89f);
     private float EffectiveDriftBoostMinDuration => Mathf.Min(driftBoostMinDuration, 0.45f);
     private float EffectiveDriftBoostInstantSpeed => Mathf.Max(driftBoostInstantSpeed, 2.5f);
@@ -318,10 +333,8 @@ public class Player : MonoBehaviour
         Vector3 away = Vector3.zero;
         float bestFrontAlignment = -1f;
         bool foundFrontalContact = false;
-        float obstacleHeightLimit = Mathf.Max(0f, lowObstacleHeight);
-        float minimumContactHeight = groundCollider != null
-            ? groundCollider.bounds.min.y + Mathf.Max(obstacleHeightLimit + 0.2f, 0.5f)
-            : rb.position.y + Mathf.Max(obstacleHeightLimit + 0.2f, 0.5f);
+        float obstacleHeightLimit = Mathf.Max(0f, EffectiveLowObstacleHeight);
+        float minimumContactHeight = groundCollider != null ? groundCollider.bounds.min.y + Mathf.Max(obstacleHeightLimit + 0.2f, 0.5f) : rb.position.y + Mathf.Max(obstacleHeightLimit + 0.2f, 0.5f);
         float walkableNormalY = Mathf.Min(groundNormalY, Mathf.Cos(EffectiveMaxSlopeAngle * Mathf.Deg2Rad)) - 0.05f;
 
         for (int i = 0; i < collision.contactCount; i++)
@@ -427,13 +440,19 @@ public class Player : MonoBehaviour
             return;
 
         float walkableNormalY = Mathf.Min(groundNormalY, Mathf.Cos(EffectiveMaxSlopeAngle * Mathf.Deg2Rad)) - 0.05f;
+        float lowContactY = (groundCollider != null ? groundCollider.bounds.min.y : rb.position.y) + microLipIgnoreHeight;
+        bool isTerrain = collision.collider is TerrainCollider;
         for (int i = 0; i < collision.contactCount; i++)
         {
             ContactPoint contact = collision.GetContact(i);
+            if (contact.point.y < lowContactY)
+                continue;
             Vector3 normal = contact.normal;
             if (Vector3.Dot(normal, rb.worldCenterOfMass - contact.point) < 0f)
                 normal = -normal;
             if (normal.y >= walkableNormalY)
+                continue;
+            if (isTerrain && normal.y > 0.15f)
                 continue;
 
             lastBlockerContactTime = Time.time;
@@ -453,9 +472,7 @@ public class Player : MonoBehaviour
             return;
 
         float walkableNormalY = Mathf.Min(groundNormalY, Mathf.Cos(EffectiveMaxSlopeAngle * Mathf.Deg2Rad)) - 0.05f;
-        float wallContactMinHeight = groundCollider != null
-            ? groundCollider.bounds.min.y + Mathf.Max(0.15f, lowObstacleHeight)
-            : rb.position.y;
+        float wallContactMinHeight = groundCollider != null ? groundCollider.bounds.min.y + Mathf.Max(0.15f, EffectiveLowObstacleHeight) : rb.position.y;
         Vector3 preferredMotion = new Vector3(intendedVelocity.x, 0f, intendedVelocity.z);
         if (preferredMotion.sqrMagnitude < 0.04f)
             preferredMotion = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
@@ -479,9 +496,7 @@ public class Player : MonoBehaviour
                 continue;
             flatNormal.Normalize();
 
-            float score = preferredMotion.sqrMagnitude > 0.04f
-                ? Vector3.Dot(preferredMotion.normalized, -flatNormal)
-                : 0f;
+            float score = preferredMotion.sqrMagnitude > 0.04f ? Vector3.Dot(preferredMotion.normalized, -flatNormal) : 0f;
             if (score > bestScore)
             {
                 bestScore = score;
@@ -529,7 +544,7 @@ public class Player : MonoBehaviour
         Vector3 downFromCenter = rb.worldCenterOfMass - transform.up * 100f;
         Vector3 lowestPoint = groundCollider.ClosestPoint(downFromCenter);
         float lowestPointHeight = Vector3.Dot(lowestPoint - rb.worldCenterOfMass, transform.up);
-        float contactBand = Mathf.Clamp(Mathf.Max(lowObstacleHeight + 0.2f, 0.45f), 0.45f, 0.7f);
+        float contactBand = Mathf.Clamp(Mathf.Max(EffectiveLowObstacleHeight + 0.2f, 0.45f), 0.45f, 0.7f);
         Vector3 motion = new Vector3(intendedVelocity.x, 0f, intendedVelocity.z);
         if (motion.sqrMagnitude < 0.04f)
             motion = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
@@ -606,7 +621,7 @@ public class Player : MonoBehaviour
         Vector3 side = Vector3.Cross(Vector3.up, away);
         float reach = Mathf.Abs(away.x) * bounds.extents.x + Mathf.Abs(away.z) * bounds.extents.z + 0.6f;
         float walkableNormalY = Mathf.Min(groundNormalY, Mathf.Cos(EffectiveMaxSlopeAngle * Mathf.Deg2Rad)) - 0.05f;
-        float highY = bounds.min.y + Mathf.Max(lowObstacleHeight, 0.2f) + 0.2f;
+        float highY = bounds.min.y + Mathf.Max(EffectiveLowObstacleHeight, 0.2f) + 0.2f;
 
         for (int h = 0; h < 2; h++)
         {
@@ -639,9 +654,8 @@ public class Player : MonoBehaviour
         direction.Normalize();
         Bounds bounds = groundCollider.bounds;
         float frontExtent = Mathf.Abs(direction.x) * bounds.extents.x + Mathf.Abs(direction.z) * bounds.extents.z;
-        Vector3 origin = rb.position + direction * (frontExtent + 0.12f)
-            + Vector3.up * (groundCheckHeight + Mathf.Max(0.1f, maxStepHeight));
-        float rayDistance = groundCheckHeight + Mathf.Max(0.1f, maxStepHeight) + groundSnapDistance + 0.35f;
+        Vector3 origin = rb.position + direction * (frontExtent + 0.12f) + Vector3.up * (groundCheckHeight + Mathf.Max(0.1f, EffectiveMaxStepHeight));
+        float rayDistance = groundCheckHeight + Mathf.Max(0.1f, EffectiveMaxStepHeight) + groundSnapDistance + 0.35f;
 
         if (!ProbeGround(origin, rayDistance, out hit))
             return false;
@@ -649,7 +663,7 @@ public class Player : MonoBehaviour
             return false;
 
         stepRise = hit.point.y - bounds.min.y;
-        return stepRise > 0.025f && stepRise <= Mathf.Max(0.1f, maxStepHeight) + 0.05f;
+        return stepRise > microStepMinRise && stepRise <= Mathf.Max(0.1f, EffectiveMaxStepHeight) + 0.05f;
     }
 
     private bool ApplyStepAssist(float input, Vector3 flatForward)
@@ -668,10 +682,10 @@ public class Player : MonoBehaviour
             return false;
 
         float remainingRise = lowEdgeStepTargetY - groundCollider.bounds.min.y;
-        if (remainingRise <= 0.035f || remainingRise > Mathf.Max(0.1f, maxStepHeight) + 0.05f)
+        if (remainingRise <= microStepMinRise || remainingRise > Mathf.Max(0.1f, EffectiveMaxStepHeight) + 0.05f)
             return false;
 
-        float climbVelocity = Mathf.Clamp(remainingRise * 5f, 0.55f, Mathf.Max(0.6f, stepClimbSpeed));
+        float climbVelocity = Mathf.Clamp(remainingRise / (Time.fixedDeltaTime * 3f), 0.12f, Mathf.Max(0.6f, stepClimbSpeed));
         Vector3 velocity = rb.linearVelocity;
         velocity.y = Mathf.Max(velocity.y, climbVelocity);
         rb.linearVelocity = velocity;
@@ -774,7 +788,7 @@ public class Player : MonoBehaviour
             if (rb.constraints != wanted)
                 rb.constraints = wanted;
         }
-        Vector3 groundNormal = grounded ? groundHit.normal.normalized : Vector3.up;
+        Vector3 groundNormal = SmoothGroundNormal(grounded ? groundHit.normal.normalized : Vector3.up, grounded, dt);
         Vector3 driveNormal = ApplySlopeDeadzone(groundNormal);
 
         IsGrounded = grounded;
@@ -811,6 +825,9 @@ public class Player : MonoBehaviour
             if (isBoosted)
                 slopeAccel *= boostSlopeFactor;
         }
+
+        smoothedSlopeAccel = grounded ? Mathf.Lerp(smoothedSlopeAccel, slopeAccel, 1f - Mathf.Exp(-slopeAccelSmoothing * dt)) : 0f;
+        slopeAccel = smoothedSlopeAccel;
 
         if (blockedByWall)
             forwardSpeed = 0f;
@@ -897,11 +914,7 @@ public class Player : MonoBehaviour
 
         float targetDriftYawOffset = IsDrifting ? steeringInput * driftBodyAngle : 0f;
         float previousDriftYawOffset = driftYawOffset;
-        driftYawOffset = Mathf.MoveTowards(
-            driftYawOffset,
-            targetDriftYawOffset,
-            driftBodyYawSpeed * dt
-        );
+        driftYawOffset = Mathf.MoveTowards(driftYawOffset, targetDriftYawOffset, driftBodyYawSpeed * dt);
 
         float turnMultiplier = IsDrifting ? driftYawMultiplier : 1f;
         float driftYawDelta = driftYawOffset - previousDriftYawOffset;
@@ -969,22 +982,40 @@ public class Player : MonoBehaviour
             GUI.Label(new Rect(12f, 12f, 520f, 150f), debugText);
     }
 
+    private Vector3 SmoothGroundNormal(Vector3 rawNormal, bool grounded, float dt)
+    {
+        if (!grounded)
+        {
+            smoothedNormalValid = false;
+            return rawNormal;
+        }
+        if (!smoothedNormalValid)
+        {
+            smoothedGroundNormal = rawNormal;
+            smoothedNormalValid = true;
+            return rawNormal;
+        }
+        float angle = Vector3.Angle(smoothedGroundNormal, rawNormal);
+        float rate = angle > groundNormalNoiseAngle ? Mathf.Max(alignSharpness * 2f, groundNormalSlowRate) : groundNormalSlowRate;
+        smoothedGroundNormal = Vector3.Slerp(smoothedGroundNormal, rawNormal, 1f - Mathf.Exp(-rate * dt)).normalized;
+        return smoothedGroundNormal;
+    }
+
     private Vector3 ApplySlopeDeadzone(Vector3 normal)
     {
-        if (flatSlopeDeadzone <= 0f)
+        float deadzone = Mathf.Max(flatSlopeDeadzone, minFlatSlopeDeadzone);
+        if (deadzone <= 0f)
             return normal;
         float angle = Vector3.Angle(Vector3.up, normal);
-        if (angle <= flatSlopeDeadzone)
+        if (angle <= deadzone)
             return Vector3.up;
-        float effective = (angle - flatSlopeDeadzone) * Mathf.Deg2Rad;
+        float effective = (angle - deadzone) * Mathf.Deg2Rad;
         return Vector3.RotateTowards(Vector3.up, normal, effective, 0f).normalized;
     }
 
     private void ApplyStepUp(float input, float dt, float baseVerticalVelocity)
     {
-        float moveSign = Mathf.Abs(forwardSpeed) > 0.2f
-            ? Mathf.Sign(forwardSpeed)
-            : (Mathf.Abs(input) > 0.1f ? Mathf.Sign(input) : 0f);
+        float moveSign = Mathf.Abs(forwardSpeed) > 0.2f ? Mathf.Sign(forwardSpeed) : (Mathf.Abs(input) > 0.1f ? Mathf.Sign(input) : 0f);
         if (moveSign == 0f)
         {
             stepProbeCached = false;
@@ -994,7 +1025,7 @@ public class Player : MonoBehaviour
         if (!GetStepAheadCached(moveSign, Mathf.Abs(forwardSpeed), out float rise, out float timeToReach))
             return;
 
-        float climb = Mathf.Clamp(rise / Mathf.Max(timeToReach, 0.06f), 0.4f, Mathf.Max(0.5f, stepUpMaxClimbSpeed));
+        float climb = Mathf.Clamp(rise / Mathf.Max(timeToReach, 0.06f), 0.12f, Mathf.Max(0.5f, stepUpMaxClimbSpeed));
         climb = Mathf.Min(climb, rise / dt);
 
         Vector3 velocity = rb.linearVelocity;
@@ -1088,8 +1119,8 @@ public class Player : MonoBehaviour
             return false;
         flatDir.Normalize();
 
-        float maxRise = Mathf.Max(0.1f, maxStepHeight);
-        float lowHeight = 0.05f;
+        float maxRise = Mathf.Max(0.1f, EffectiveMaxStepHeight);
+        float lowHeight = Mathf.Max(0.002f, stepProbeLowHeight);
         float highHeight = maxRise + 0.08f;
         float lead = Mathf.Clamp(speedAbs * Mathf.Max(0.02f, stepLookAheadTime), 0.3f, 2.5f);
         float rayLength = halfLength + lead;
@@ -1122,7 +1153,7 @@ public class Player : MonoBehaviour
 
             float bottomAtHit = (basePoint + dir * low.distance).y;
             float needed = top.point.y + 0.02f - bottomAtHit;
-            if (needed <= 0.02f || needed > maxRise + 0.05f)
+            if (needed <= microStepMinRise || needed > maxRise + 0.05f)
                 continue;
 
             if (!found || needed > bestRise)
@@ -1148,7 +1179,7 @@ public class Player : MonoBehaviour
         float forwardOffset = Mathf.Clamp(lookAhead * 0.45f, 0.25f, 0.9f);
         Vector3 flatRight = new Vector3(transform.right.x, 0f, transform.right.z);
         flatRight = flatRight.sqrMagnitude > 0.0001f ? flatRight.normalized : Vector3.right;
-        float rayDistance = groundCheckHeight + groundSnapDistance + Mathf.Max(0f, maxStepHeight) + 0.35f;
+        float rayDistance = groundCheckHeight + groundSnapDistance + Mathf.Max(0f, EffectiveMaxStepHeight) + 0.35f;
 
         CollectGroundSample(Vector3.zero, rayDistance, ref count);
         CollectGroundSample(flatForward * forwardOffset, rayDistance, ref count);
@@ -1171,13 +1202,13 @@ public class Player : MonoBehaviour
 
         Vector3 normalSum = Vector3.zero;
         int normalCount = 0;
-        float normalRange = Mathf.Max(0.15f, Mathf.Max(0f, maxStepHeight) * 0.5f);
+        float normalRange = Mathf.Max(0.15f, Mathf.Max(0f, EffectiveMaxStepHeight) * 0.5f);
         for (int i = 0; i < count; i++)
         {
             RaycastHit sample = groundSampleHits[i];
             if (sample.distance > nearestDistance + normalRange)
                 continue;
-            if (Mathf.Abs(sample.point.y - bestHit.point.y) > Mathf.Max(0.2f, maxStepHeight))
+            if (Mathf.Abs(sample.point.y - bestHit.point.y) > Mathf.Max(0.2f, EffectiveMaxStepHeight))
                 continue;
             normalSum += sample.normal;
             normalCount++;

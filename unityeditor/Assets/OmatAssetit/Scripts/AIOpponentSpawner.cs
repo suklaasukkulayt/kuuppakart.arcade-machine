@@ -64,7 +64,7 @@ public class AIOpponentSpawner : MonoBehaviour
         AICar[] sceneCars = FindObjectsByType<AICar>(FindObjectsSortMode.None);
         for (int i = 0; i < sceneCars.Length; i++)
         {
-            if (sceneCars[i] != null && sceneCars[i] != aiTemplate)
+            if (sceneCars[i] != null && sceneCars[i] != aiTemplate && !sceneCars[i].IsPedestrian)
                 sceneCars[i].gameObject.SetActive(false);
         }
 
