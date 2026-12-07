@@ -30,14 +30,14 @@ MonoBehaviour:
   boostCooldown: 7.5
   turnSpeed: 88.6
   brakePower: 5.8
-  driftMinSpeed: 140.26
-  driftTurnThreshold: 0.05
-  driftYawMultiplier: 1.6
-  driftLateralAcceleration: 25
-  driftLateralSpeed: 6.5
-  driftRecoveryGrip: 9
-  driftBodyAngle: 17.7
-  driftBodyYawSpeed: 120
+  driftMinSpeed: 830.8
+  driftTurnThreshold: 0
+  driftYawMultiplier: 1
+  driftLateralAcceleration: 0
+  driftLateralSpeed: 0
+  driftRecoveryGrip: 0
+  driftBodyAngle: 0
+  driftBodyYawSpeed: 0
   rigidbodyMass: 5000
-  overrideMinimapColor: 0
-  minimapColor: {r: 0.7169812, g: 0.5848318, b: 0, a: 1}
+  overrideMinimapColor: 1
+  minimapColor: {r: 0.16981132, g: 0.6792453, b: 0.20056304, a: 1}

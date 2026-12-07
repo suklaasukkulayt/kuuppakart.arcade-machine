@@ -271,7 +271,17 @@ public class AICar : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (collision.collider.GetComponentInParent<Player>() != null || collision.collider.GetComponentInParent<CarIdentify>() == null)
+        Player player = collision.collider.GetComponentInParent<Player>();
+        if (player != null)
+        {
+            if (rb == null)
+                rb = GetComponent<Rigidbody>();
+            if (rb != null)
+                player.ReceiveAICollision(rb, player.transform.position - transform.position, collision.relativeVelocity.magnitude);
+            return;
+        }
+
+        if (collision.collider.GetComponentInParent<CarIdentify>() == null)
             return;
 
         float impactSpeed = collision.relativeVelocity.magnitude;
@@ -548,7 +558,8 @@ public class AICar : MonoBehaviour
                 float expectedY = centerY - (planeNormal.x * delta.x + planeNormal.z * delta.z) / planeNormal.y;
                 float aboveBottom = frontHit.point.y - bounds.min.y;
                 float aboveSlope = frontHit.point.y - expectedY;
-                if (aboveSlope > 0.004f && aboveBottom > 0.004f && aboveBottom <= maxStepHeight)
+                float stepMassMultiplier = rb != null ? Mathf.Lerp(0.9f, 1.35f, Mathf.InverseLerp(100f, 1500f, rb.mass)) : 1f;
+                if (aboveSlope > 0.004f && aboveBottom > 0.004f && aboveBottom <= maxStepHeight * stepMassMultiplier)
                 {
                     stepRise = aboveBottom;
                     stepRiseUntil = Time.time + edgeProbeInterval * 2.5f;

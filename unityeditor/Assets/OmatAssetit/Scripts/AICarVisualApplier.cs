@@ -30,6 +30,10 @@ public class AICarVisualApplier : MonoBehaviour
         if (isBasic)
             CarColorUtility.Apply(activeVisual, requestedColor);
 
+        Rigidbody body = GetComponent<Rigidbody>();
+        if (body != null)
+            body.mass = car.rigidbodyMass;
+
         AICar ai = GetComponent<AICar>();
         if (ai != null && !isBasic)
         {
@@ -41,9 +45,6 @@ public class AICarVisualApplier : MonoBehaviour
             ai.driftLateralAcceleration = car.driftLateralAcceleration;
             ai.driftLateralSpeed = car.driftLateralSpeed;
             ai.driftRecoveryGrip = car.driftRecoveryGrip;
-            Rigidbody body = GetComponent<Rigidbody>();
-            if (body != null)
-                body.mass = car.rigidbodyMass;
         }
 
         Color mapColor = isBasic ? requestedColor : CarColorUtility.GetMinimapColor(activeVisual, car, requestedColor);

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -59,6 +60,13 @@ public class AIOpponentSpawner : MonoBehaviour
             return;
         }
 
+        Player[] players = FindObjectsByType<Player>(FindObjectsSortMode.None);
+        for (int i = 0; i < players.Length; i++)
+        {
+            if (players[i] != null && players[i].GetComponent<CarStepAssist>() == null)
+                players[i].gameObject.AddComponent<CarStepAssist>();
+        }
+
         AICar[] sceneCars = FindObjectsByType<AICar>(FindObjectsSortMode.None);
         for (int i = 0; i < sceneCars.Length; i++)
         {
@@ -90,6 +98,8 @@ public class AIOpponentSpawner : MonoBehaviour
             Transform point = validPoints[i];
             car.gameObject.SetActive(true);
             car.PrepareForSpawn(route, point.position, point.rotation);
+            if (car.GetComponent<CarStepAssist>() == null)
+                car.gameObject.AddComponent<CarStepAssist>();
             LapCounter lap = car.GetComponent<LapCounter>();
             if (lap == null)
                 lap = car.gameObject.AddComponent<LapCounter>();
@@ -124,6 +134,7 @@ public class AIOpponentSpawner : MonoBehaviour
     private List<Transform> ValidateSpawnPoints(int requested)
     {
         List<Transform> valid = new List<Transform>();
+        Player[] players = FindObjectsByType<Player>(FindObjectsSortMode.None);
         for (int i = 0; i < spawnPoints.Length && valid.Count < requested; i++)
         {
             Transform point = spawnPoints[i];
@@ -131,7 +142,7 @@ public class AIOpponentSpawner : MonoBehaviour
                 continue;
             if (allowedSpawnArea != null && !allowedSpawnArea.bounds.Contains(point.position))
                 continue;
-            Player[] players = FindObjectsByType<Player>(FindObjectsSortMode.None);
+
             bool clearOfPlayer = true;
             for (int p = 0; p < players.Length; p++)
             {
@@ -170,9 +181,22 @@ public class AIOpponentSpawner : MonoBehaviour
         for (int i = 0; i < carDatabase.Count; i++)
         {
             CarDefinition car = carDatabase.GetCar(i);
-            if (car != null && car.visualPrefab != null)
+            if (car == null || car.visualPrefab == null)
+                continue;
+
+            string id = car.StableId ?? string.Empty;
+            string displayName = car.displayName ?? string.Empty;
+            bool isAirplane = id.IndexOf("airplane", StringComparison.OrdinalIgnoreCase) >= 0 || id.IndexOf("air plane", StringComparison.OrdinalIgnoreCase) >= 0 || displayName.IndexOf("airplane", StringComparison.OrdinalIgnoreCase) >= 0 || displayName.IndexOf("air plane", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (!isAirplane)
                 available.Add(car);
         }
-        return available.Count > 0 ? available[Random.Range(0, available.Count)] : null;
+
+        if (available.Count == 0)
+        {
+            Debug.LogError("AIOpponentSpawner: No AI-eligible cars found. Airplane is excluded from AI selection.", this);
+            return null;
+        }
+
+        return available[UnityEngine.Random.Range(0, available.Count)];
     }
 }

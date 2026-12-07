@@ -49,7 +49,7 @@ public sealed class KuuppaKartControls : MonoBehaviour
     private const string MouseKey = "KuuppaKart_MouseMenuInput";
     private readonly Dictionary<KuuppaKartAction, InputAction> actions = new Dictionary<KuuppaKartAction, InputAction>();
     private readonly HashSet<KuuppaKartAction> onScreenHeld = new HashSet<KuuppaKartAction>();
-    private readonly HashSet<KuuppaKartAction> onScreenPressedPending = new HashSet<KuuppaKartAction>();
+    private readonly Dictionary<KuuppaKartAction, int> onScreenPressedFrame = new Dictionary<KuuppaKartAction, int>();
     private readonly List<GameObject> onScreenButtonRoots = new List<GameObject>();
     private InputActionRebindingExtensions.RebindingOperation activeRebinding;
     private bool onScreenButtonsVisible;
@@ -227,7 +227,7 @@ public sealed class KuuppaKartControls : MonoBehaviour
         if (pressed)
         {
             if (onScreenHeld.Add(action))
-                onScreenPressedPending.Add(action);
+                onScreenPressedFrame[action] = Time.frameCount;
         }
         else
         {
@@ -238,7 +238,7 @@ public sealed class KuuppaKartControls : MonoBehaviour
     public bool WasPressed(KuuppaKartAction action)
     {
         bool inputPressed = actions.TryGetValue(action, out InputAction inputAction) && inputAction.WasPressedThisFrame();
-        bool touchPressed = onScreenPressedPending.Remove(action);
+        bool touchPressed = onScreenPressedFrame.TryGetValue(action, out int pressedFrame) && pressedFrame == Time.frameCount;
         return inputPressed || touchPressed;
     }
 

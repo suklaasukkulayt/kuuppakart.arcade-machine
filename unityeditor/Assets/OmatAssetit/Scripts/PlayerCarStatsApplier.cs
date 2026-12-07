@@ -47,6 +47,7 @@ public class PlayerCarStatsApplier : MonoBehaviour
         if (car == null) return;
 
         if (car.applyStatsToPlayer) ApplyStats(car);
+        else body.mass = car.rigidbodyMass;
         ApplyVisual(car);
 
         if (hasOriginalBounds && activeVisual != null && GetLocalBounds(activeVisual.transform, out Bounds newBounds))
