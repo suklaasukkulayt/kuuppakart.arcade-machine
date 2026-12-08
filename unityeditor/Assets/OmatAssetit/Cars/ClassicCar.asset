@@ -39,5 +39,5 @@ MonoBehaviour:
   driftBodyAngle: 35
   driftBodyYawSpeed: 135
   rigidbodyMass: 759.5
-  overrideMinimapColor: 0
-  minimapColor: {r: 1, g: 1, b: 1, a: 1}
+  overrideMinimapColor: 1
+  minimapColor: {r: 0.25, g: 0.47489804, b: 1, a: 1}
