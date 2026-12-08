@@ -75,6 +75,12 @@ public class AICar : MonoBehaviour
     [Header("Low steps")]
     [Min(0f)] public float maxStepHeight = 0.4f;
 
+    [Header("Slope alignment")]
+    public bool alignToSlope = true;
+    [Range(5f, 80f)] public float maxTiltAngle = 70f;
+    [Min(1f)] public float tiltResponse = 14f;
+    [Range(0.3f, 1f)] public float tiltProbeFraction = 0.85f;
+
     [Header("Pedestrian")]
     public bool isPedestrian = false;
 
@@ -116,6 +122,8 @@ public class AICar : MonoBehaviour
     private Vector3 probeNormal = Vector3.up;
     private float stepRise;
     private float stepRiseUntil;
+    private Vector3 targetTiltNormal = Vector3.up;
+    private Vector3 tiltNormal = Vector3.up;
     private float nextProbeTime;
     private int lastTouchedWaypoint = -1;
     private float respawnCooldownUntil;
@@ -323,6 +331,8 @@ public class AICar : MonoBehaviour
         velocity.z = 0f;
         rb.linearVelocity = velocity;
         pathRotationValid = false;
+        tiltNormal = Vector3.up;
+        targetTiltNormal = Vector3.up;
     }
 
     private void RespawnAtLastWaypoint()
@@ -484,6 +494,9 @@ public class AICar : MonoBehaviour
         float targetDriftAngle = IsDrifting ? turnSign * Mathf.Min(driftBodyAngle, demand * 0.55f) : 0f;
         driftAngle = Mathf.MoveTowards(driftAngle, targetDriftAngle, driftBodyYawSpeed * dt);
         Quaternion bodyRotation = pathRotation * Quaternion.Euler(0f, driftAngle, 0f);
+        tiltNormal = alignToSlope ? Vector3.Slerp(tiltNormal, targetTiltNormal, 1f - Mathf.Exp(-tiltResponse * dt)).normalized : Vector3.up;
+        if (tiltNormal.y < 0.999f)
+            bodyRotation = Quaternion.FromToRotation(Vector3.up, tiltNormal) * bodyRotation;
         rb.angularVelocity = Vector3.zero;
         rb.MoveRotation(bodyRotation);
 
@@ -541,6 +554,7 @@ public class AICar : MonoBehaviour
         probeGrounded = SampleGround(position, out RaycastHit centerHit);
         probeNormal = probeGrounded ? centerHit.normal : Vector3.up;
         float centerY = probeGrounded ? centerHit.point.y : position.y;
+        UpdateTiltTarget(position, forward, right);
         Vector3 planeNormal = probeNormal.y > 0.5f ? probeNormal : Vector3.up;
 
         float ahead = edgeProbeAhead + currentSpeed * edgeProbeAheadPerSpeed;
@@ -575,6 +589,37 @@ public class AICar : MonoBehaviour
 
     }
 
+    private void UpdateTiltTarget(Vector3 position, Vector3 forward, Vector3 right)
+    {
+        targetTiltNormal = Vector3.up;
+        if (!alignToSlope || !probeGrounded || bodyCollider == null)
+            return;
+
+        Bounds bounds = bodyCollider.bounds;
+        float halfLength = Mathf.Max(0.5f, Mathf.Abs(forward.x) * bounds.extents.x + Mathf.Abs(forward.z) * bounds.extents.z) * tiltProbeFraction;
+        float halfWidth = Mathf.Max(0.3f, Mathf.Abs(right.x) * bounds.extents.x + Mathf.Abs(right.z) * bounds.extents.z) * tiltProbeFraction;
+        float extraHeight = Mathf.Clamp(halfLength * 1.5f, 0.5f, 2f);
+
+        if (!SampleGround(position + forward * halfLength, out RaycastHit frontHit, extraHeight) || !SampleGround(position - forward * halfLength, out RaycastHit rearHit, extraHeight))
+            return;
+
+        Vector3 longAxis = frontHit.point - rearHit.point;
+        Vector3 lateralAxis = right;
+        if (SampleGround(position + right * halfWidth, out RaycastHit rightHit, extraHeight) && SampleGround(position - right * halfWidth, out RaycastHit leftHit, extraHeight))
+            lateralAxis = rightHit.point - leftHit.point;
+        if (longAxis.sqrMagnitude < 0.01f || lateralAxis.sqrMagnitude < 0.01f)
+            return;
+
+        Vector3 normal = Vector3.Cross(longAxis.normalized, lateralAxis.normalized);
+        if (normal.y < 0.05f)
+            return;
+        normal.Normalize();
+        float angle = Vector3.Angle(Vector3.up, normal);
+        if (angle > maxTiltAngle)
+            normal = Vector3.Slerp(Vector3.up, normal, maxTiltAngle / angle).normalized;
+        targetTiltNormal = normal;
+    }
+
     private float EdgeSeverity(Vector3 origin, Vector3 offset, float centerY, Vector3 planeNormal)
     {
         Vector3 point = origin + offset;
@@ -584,10 +629,10 @@ public class AICar : MonoBehaviour
         return hit.point.y < expectedY - edgeDropThreshold ? 1f : 0f;
     }
 
-    private bool SampleGround(Vector3 worldPosition, out RaycastHit best)
+    private bool SampleGround(Vector3 worldPosition, out RaycastHit best, float extraHeight = 0f)
     {
-        Vector3 origin = new Vector3(worldPosition.x, rb.position.y + edgeProbeHeight, worldPosition.z);
-        float length = edgeProbeHeight + edgeDropThreshold + 4f;
+        Vector3 origin = new Vector3(worldPosition.x, rb.position.y + edgeProbeHeight + extraHeight, worldPosition.z);
+        float length = edgeProbeHeight + extraHeight + edgeDropThreshold + 4f;
         int count = Physics.RaycastNonAlloc(origin, Vector3.down, probeHits, length, groundMask, QueryTriggerInteraction.Ignore);
         best = default;
         float bestDistance = float.MaxValue;

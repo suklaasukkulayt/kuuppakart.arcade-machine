@@ -47,8 +47,11 @@ public sealed class CarStepAssist : MonoBehaviour
         if (direction.sqrMagnitude < 0.001f || Vector3.Dot(direction, contactDirection) < 0.18f)
             return;
 
-        if (!TryGetSurface(body.position, out float baseHeight))
+        if (!TryGetSurface(body.position, out float baseHeight, out Vector3 baseNormal))
             return;
+        if (baseNormal.y < 0.35f)
+            baseNormal = Vector3.up;
+        float allowedRise = maxStepHeight * Mathf.Lerp(1f, 1.6f, Mathf.InverseLerp(0.95f, 0.7f, baseNormal.y));
 
         Bounds bounds = bodyCollider.bounds;
         Vector3 right = Vector3.Cross(Vector3.up, direction).normalized;
@@ -60,11 +63,13 @@ public sealed class CarStepAssist : MonoBehaviour
         {
             float sideOffset = i * sideExtent * sideProbeFraction;
             Vector3 probePosition = body.position + direction * (forwardExtent + frontProbeOffset) + right * sideOffset;
-            if (!TryGetSurface(probePosition, out float topHeight))
+            if (!TryGetSurface(probePosition, out float topHeight, out _))
                 continue;
 
-            float rise = topHeight - baseHeight;
-            if (rise > 0.015f && rise <= maxStepHeight && rise < bestRise)
+            Vector3 offset = probePosition - body.position;
+            float expectedHeight = baseHeight - (baseNormal.x * offset.x + baseNormal.z * offset.z) / baseNormal.y;
+            float rise = topHeight - expectedHeight;
+            if (rise > 0.015f && rise <= allowedRise && rise < bestRise)
                 bestRise = rise;
         }
 
@@ -109,7 +114,8 @@ public sealed class CarStepAssist : MonoBehaviour
         if (movement.sqrMagnitude < 0.001f)
             return;
 
-        float lowestY = bodyCollider.bounds.min.y;
+        GetLowestPoint(out Vector3 lowestPoint, out Vector3 upAxis);
+        float maxContactHeight = maxStepHeight * 1.6f + 0.2f;
         float bestScore = 0.18f;
         Vector3 bestDirection = Vector3.zero;
 
@@ -120,7 +126,8 @@ public sealed class CarStepAssist : MonoBehaviour
             if (Vector3.Dot(away, body.worldCenterOfMass - contact.point) < 0f)
                 away = -away;
 
-            if (away.y > minimumSideNormalY || contact.point.y < lowestY - 0.08f || contact.point.y > lowestY + maxStepHeight + 0.2f)
+            float contactHeight = Vector3.Dot(contact.point - lowestPoint, upAxis);
+            if (away.y > minimumSideNormalY || contactHeight < -0.08f || contactHeight > maxContactHeight)
                 continue;
 
             Vector3 intoSurface = new Vector3(-away.x, 0f, -away.z);
@@ -171,9 +178,25 @@ public sealed class CarStepAssist : MonoBehaviour
         return direction.sqrMagnitude > 0.001f ? direction.normalized : Vector3.zero;
     }
 
-    private bool TryGetSurface(Vector3 position, out float height)
+    private void GetLowestPoint(out Vector3 lowestPoint, out Vector3 upAxis)
+    {
+        Bounds bounds = bodyCollider.bounds;
+        bool nonConvexMesh = bodyCollider is MeshCollider mesh && !mesh.convex;
+        if (nonConvexMesh)
+        {
+            lowestPoint = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+            upAxis = Vector3.up;
+            return;
+        }
+
+        upAxis = transform.up;
+        lowestPoint = bodyCollider.ClosestPoint(body.worldCenterOfMass - upAxis * 100f);
+    }
+
+    private bool TryGetSurface(Vector3 position, out float height, out Vector3 normal)
     {
         height = 0f;
+        normal = Vector3.up;
         Bounds bounds = bodyCollider.bounds;
         float startY = bounds.max.y + maxStepHeight + 0.75f;
         Vector3 origin = new Vector3(position.x, startY, position.z);
@@ -187,11 +210,12 @@ public sealed class CarStepAssist : MonoBehaviour
             RaycastHit hit = surfaceHits[i];
             if (hit.collider == null || hit.collider == bodyCollider || hit.collider.transform.IsChildOf(transform))
                 continue;
-            if (hit.collider.attachedRigidbody != null || hit.normal.y < 0.55f || hit.distance >= nearest)
+            if (hit.collider.attachedRigidbody != null || hit.normal.y < 0.4f || hit.distance >= nearest)
                 continue;
 
             nearest = hit.distance;
             height = hit.point.y;
+            normal = hit.normal;
             found = true;
         }
 
