@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 [RequireComponent(typeof(RawImage))]
@@ -202,15 +203,26 @@ public class Minimap : MonoBehaviour
         mapCamera.backgroundColor = backgroundColor;
         mapCamera.useOcclusionCulling = false;
         mapCamera.allowHDR = false;
+        mapCamera.allowMSAA = false;
+        UniversalAdditionalCameraData cameraData = mapCamera.GetUniversalAdditionalCameraData();
+        cameraData.requiresDepthOption = CameraOverrideOption.Off;
+        cameraData.requiresColorOption = CameraOverrideOption.Off;
+        cameraData.renderShadows = false;
+        cameraData.renderPostProcessing = false;
+        cameraData.antialiasing = AntialiasingMode.None;
 
         ExcludeMinimapLayerFromOtherCameras();
 
         int width = Mathf.Max(128, Mathf.RoundToInt(textureHeight * aspect));
-        mapTexture = new RenderTexture(width, textureHeight, 24, RenderTextureFormat.ARGB32);
+        RenderTextureFormat textureFormat = SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB32) ? RenderTextureFormat.ARGB32 : RenderTextureFormat.Default;
+        mapTexture = new RenderTexture(width, textureHeight, 16, textureFormat);
         mapTexture.name = "Track Minimap Texture";
         mapTexture.filterMode = FilterMode.Bilinear;
-        mapTexture.antiAliasing = 2;
+        mapTexture.antiAliasing = 1;
+        mapTexture.useMipMap = false;
+        mapTexture.autoGenerateMips = false;
         mapTexture.Create();
+        Debug.Log("[Minimap] " + SystemInfo.graphicsDeviceType + " | " + SystemInfo.graphicsDeviceVersion + " | " + SystemInfo.graphicsDeviceName + " | RT created: " + mapTexture.IsCreated());
         mapCamera.targetTexture = mapTexture;
 
         mapImage.texture = mapTexture;

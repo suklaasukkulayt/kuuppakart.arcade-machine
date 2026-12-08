@@ -7,18 +7,23 @@ using UnityEngine.Rendering;
 [DefaultExecutionOrder(1100)]
 public class MinimapTerrainOverlay : MonoBehaviour
 {
+    private const int BandCount = 9;
+    private const int WallIndex = BandCount;
+
     [Header("Terrain")]
     [SerializeField] private bool showTerrain = true;
-    [Range(16, 256)] [SerializeField] private int terrainResolution = 64;
+    [Range(16, 256)] [SerializeField] private int terrainDetail = 160;
     [Min(1f)] [SerializeField] private float mapPadding = 1.12f;
     [SerializeField] private string minimapLayerName = "MinimapOnly";
     [SerializeField] private Color lowTerrainColor = new Color(0.22f, 0.33f, 0.22f, 1f);
     [SerializeField] private Color middleTerrainColor = new Color(0.46f, 0.44f, 0.29f, 1f);
     [SerializeField] private Color highTerrainColor = new Color(0.66f, 0.66f, 0.62f, 1f);
+    [Range(10f, 80f)] [SerializeField] private float wallSlopeAngle = 38f;
+    [SerializeField] private Color wallColor = new Color(0.9f, 0.88f, 0.8f, 1f);
 
     private readonly List<GameObject> terrainProxies = new List<GameObject>();
     private readonly List<Mesh> terrainMeshes = new List<Mesh>();
-    private Material terrainMaterial;
+    private readonly List<Material> bandMaterials = new List<Material>();
 
     private IEnumerator Start()
     {
@@ -47,19 +52,25 @@ public class MinimapTerrainOverlay : MonoBehaviour
             return;
         }
 
-        Shader shader = Shader.Find("Sprites/Default");
-        if (shader == null)
-            shader = Shader.Find("Universal Render Pipeline/Unlit");
+        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
         if (shader == null)
             shader = Shader.Find("Unlit/Color");
         if (shader == null)
+            shader = Shader.Find("Sprites/Default");
+        if (shader == null)
+        {
+            Debug.LogError("MinimapTerrainOverlay: no usable shader found.", this);
             return;
-        terrainMaterial = new Material(shader);
-        terrainMaterial.name = "Minimap Terrain Height Material";
+        }
+
+        CreateBandMaterials(shader);
 
         Terrain[] terrains = Terrain.activeTerrains;
         if (terrains == null || terrains.Length == 0)
+        {
+            Debug.LogWarning("MinimapTerrainOverlay: no active terrains.", this);
             return;
+        }
 
         Bounds combinedBounds = new Bounds();
         bool hasBounds = false;
@@ -77,7 +88,7 @@ public class MinimapTerrainOverlay : MonoBehaviour
             MeshFilter filter = proxy.AddComponent<MeshFilter>();
             filter.sharedMesh = mesh;
             MeshRenderer renderer = proxy.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = terrainMaterial;
+            renderer.sharedMaterials = bandMaterials.ToArray();
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             renderer.lightProbeUsage = LightProbeUsage.Off;
@@ -101,6 +112,8 @@ public class MinimapTerrainOverlay : MonoBehaviour
             }
         }
 
+        Debug.Log("[MinimapTerrain] shader=" + shader.name + " proxies=" + terrainProxies.Count);
+
         if (!hasBounds)
             return;
 
@@ -116,10 +129,10 @@ public class MinimapTerrainOverlay : MonoBehaviour
             }
         }
 
-        float padding = mapPadding;
-        float halfHeight = Mathf.Max(finalBounds.extents.z, finalBounds.extents.x / Mathf.Max(0.1f, mapCamera.aspect)) * padding;
-        float halfWidth = halfHeight * mapCamera.aspect;
         float aspect = Mathf.Max(0.1f, mapCamera.aspect);
+        float padding = mapPadding;
+        float halfHeight = Mathf.Max(finalBounds.extents.z, finalBounds.extents.x / aspect) * padding;
+        float halfWidth = halfHeight * aspect;
         if (minimap != null)
         {
             typeof(Minimap).GetField("halfHeight", BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(minimap, halfHeight);
@@ -134,15 +147,35 @@ public class MinimapTerrainOverlay : MonoBehaviour
         mapCamera.farClipPlane = Mathf.Max(mapCamera.farClipPlane, cameraPosition.y - finalBounds.min.y + 100f);
     }
 
+    private void CreateBandMaterials(Shader shader)
+    {
+        for (int i = 0; i < BandCount; i++)
+        {
+            float band = i / 8f;
+            Color color = band < 0.5f ? Color.Lerp(lowTerrainColor, middleTerrainColor, band * 2f) : Color.Lerp(middleTerrainColor, highTerrainColor, (band - 0.5f) * 2f);
+            bandMaterials.Add(CreateTerrainMaterial(shader, color, "Minimap Terrain Band " + i));
+        }
+        bandMaterials.Add(CreateTerrainMaterial(shader, wallColor, "Minimap Terrain Wall"));
+    }
+
+    private static Material CreateTerrainMaterial(Shader shader, Color color, string materialName)
+    {
+        Material material = new Material(shader);
+        material.name = materialName;
+        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+        if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+        if (material.HasProperty("_Cull")) material.SetFloat("_Cull", 0f);
+        if (material.HasProperty("_ZWrite")) material.SetFloat("_ZWrite", 0f);
+        material.renderQueue = 1000;
+        return material;
+    }
+
     private Mesh BuildTerrainMesh(TerrainData data)
     {
-        int resolution = Mathf.Clamp(terrainResolution, 16, 256);
+        int resolution = Mathf.Clamp(terrainDetail, 16, 256);
         int side = resolution + 1;
         int vertexCount = side * side;
         Vector3[] vertices = new Vector3[vertexCount];
-        Vector2[] uv = new Vector2[vertexCount];
-        Color[] colors = new Color[vertexCount];
-        int[] triangles = new int[resolution * resolution * 6];
         Vector3 size = data.size;
         float minHeight = float.MaxValue;
         float maxHeight = float.MinValue;
@@ -155,13 +188,16 @@ public class MinimapTerrainOverlay : MonoBehaviour
                 float height = data.GetInterpolatedHeight(u, v);
                 minHeight = Mathf.Min(minHeight, height);
                 maxHeight = Mathf.Max(maxHeight, height);
-                int index = z * side + x;
-                vertices[index] = new Vector3(u * size.x, height, v * size.z);
-                uv[index] = new Vector2(u, v);
+                vertices[z * side + x] = new Vector3(u * size.x, height, v * size.z);
             }
         }
 
-        int triangleIndex = 0;
+        float heightRange = Mathf.Max(0.01f, maxHeight - minHeight);
+        float cellSize = (size.x + size.z) * 0.5f / resolution;
+        List<int>[] bandTriangles = new List<int>[BandCount + 1];
+        for (int i = 0; i < bandTriangles.Length; i++)
+            bandTriangles[i] = new List<int>();
+
         for (int z = 0; z < resolution; z++)
         {
             for (int x = 0; x < resolution; x++)
@@ -170,27 +206,16 @@ public class MinimapTerrainOverlay : MonoBehaviour
                 int b = a + 1;
                 int c = a + side;
                 int d = c + 1;
-                triangles[triangleIndex++] = a;
-                triangles[triangleIndex++] = c;
-                triangles[triangleIndex++] = b;
-                triangles[triangleIndex++] = b;
-                triangles[triangleIndex++] = c;
-                triangles[triangleIndex++] = d;
-            }
-        }
 
-        float heightRange = Mathf.Max(0.01f, maxHeight - minHeight);
-        for (int z = 0; z < side; z++)
-        {
-            for (int x = 0; x < side; x++)
-            {
-                int index = z * side + x;
-                float normalized = Mathf.Clamp01((vertices[index].y - minHeight) / heightRange);
-                float band = Mathf.Floor(normalized * 8f) / 8f;
-                Color color = band < 0.5f
-                    ? Color.Lerp(lowTerrainColor, middleTerrainColor, band * 2f)
-                    : Color.Lerp(middleTerrainColor, highTerrainColor, (band - 0.5f) * 2f);
-                colors[index] = color;
+                List<int> first = bandTriangles[GetSubMesh(vertices[a].y, vertices[c].y, vertices[b].y, minHeight, heightRange, cellSize)];
+                first.Add(a);
+                first.Add(c);
+                first.Add(b);
+
+                List<int> second = bandTriangles[GetSubMesh(vertices[b].y, vertices[c].y, vertices[d].y, minHeight, heightRange, cellSize)];
+                second.Add(b);
+                second.Add(c);
+                second.Add(d);
             }
         }
 
@@ -199,12 +224,21 @@ public class MinimapTerrainOverlay : MonoBehaviour
         if (vertexCount > 65000)
             mesh.indexFormat = IndexFormat.UInt32;
         mesh.vertices = vertices;
-        mesh.uv = uv;
-        mesh.colors = colors;
-        mesh.triangles = triangles;
-        mesh.RecalculateNormals();
+        mesh.subMeshCount = bandTriangles.Length;
+        for (int i = 0; i < bandTriangles.Length; i++)
+            mesh.SetTriangles(bandTriangles[i], i, false);
         mesh.RecalculateBounds();
         return mesh;
+    }
+
+    private int GetSubMesh(float h0, float h1, float h2, float minHeight, float heightRange, float cellSize)
+    {
+        float highest = Mathf.Max(h0, Mathf.Max(h1, h2));
+        float lowest = Mathf.Min(h0, Mathf.Min(h1, h2));
+        if (Mathf.Atan2(highest - lowest, Mathf.Max(0.01f, cellSize)) * Mathf.Rad2Deg >= wallSlopeAngle)
+            return WallIndex;
+        float normalized = Mathf.Clamp01((highest - minHeight) / heightRange);
+        return Mathf.Clamp(Mathf.FloorToInt(normalized * 8f), 0, BandCount - 1);
     }
 
     private void OnDestroy()
@@ -219,7 +253,10 @@ public class MinimapTerrainOverlay : MonoBehaviour
             if (terrainMeshes[i] != null)
                 Destroy(terrainMeshes[i]);
         }
-        if (terrainMaterial != null)
-            Destroy(terrainMaterial);
+        for (int i = 0; i < bandMaterials.Count; i++)
+        {
+            if (bandMaterials[i] != null)
+                Destroy(bandMaterials[i]);
+        }
     }
 }

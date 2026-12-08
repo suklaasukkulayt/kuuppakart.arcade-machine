@@ -60,6 +60,14 @@ public class AICar : MonoBehaviour
     [Min(0.05f)] public float driftMinTime = 0.3f;
     [Min(0f)] public float driftSlideSpeed = 0.6f;
 
+    [Header("Anti-circling")]
+    public bool enableAntiCircling = true;
+    [Min(0.5f)] public float maxDriftDuration = 1.8f;
+    [Min(0f)] public float driftLockoutAfterMax = 1.2f;
+    [Min(90f)] public float maxYawWithoutProgress = 330f;
+    [Min(0.5f)] public float circlingRecoveryDuration = 2.5f;
+    [Min(1f)] public float circlingRespawnWindow = 12f;
+
     [Header("Edge awareness")]
     public bool enableEdgeAwareness = true;
     [Min(0.5f)] public float edgeProbeAhead = 3.5f;
@@ -127,6 +135,12 @@ public class AICar : MonoBehaviour
     private float nextProbeTime;
     private int lastTouchedWaypoint = -1;
     private float respawnCooldownUntil;
+    private float driftLockoutUntil;
+    private float lastPathYaw;
+    private float yawSinceProgress;
+    private float circlingRecoveryUntil;
+    private float lastCirclingTime = -100f;
+    private int circlingStrikes;
 
     public Vector3 CurrentVelocity => isStunned ? Vector3.zero : (pathRotation * Vector3.forward) * currentSpeed + (pathRotation * Vector3.right) * driftLateralVelocity;
     public bool LapArmed { get; private set; }
@@ -242,6 +256,8 @@ public class AICar : MonoBehaviour
         flatForward.y = 0f;
         pathRotation = flatForward.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(flatForward.normalized, Vector3.up) : Quaternion.identity;
         pathRotationValid = true;
+        yawSinceProgress = 0f;
+        lastPathYaw = pathRotation.eulerAngles.y;
     }
 
     private void AssignPersonalLane()
@@ -452,6 +468,8 @@ public class AICar : MonoBehaviour
             cornerSpeedScale = Mathf.Min(cornerSpeedScale, 0.32f);
         float edgeSlow = Mathf.Lerp(1f, edgeSpeedMultiplier, Mathf.Max(Mathf.Abs(edgeBias), edgeAhead * 0.6f));
         cornerSpeedScale *= edgeSlow;
+        if (Time.time < circlingRecoveryUntil)
+            cornerSpeedScale *= 0.6f;
         float targetSpeed = speed * cornerSpeedScale + driftBoostSpeedBonus * DriftBoostStrength;
         float speedT = targetSpeed > 0.01f ? Mathf.Clamp01(currentSpeed / targetSpeed) : 1f;
         float accel = acceleration * Mathf.Lerp(1f, topSpeedAccelerationFactor, speedT * speedT);
@@ -461,12 +479,17 @@ public class AICar : MonoBehaviour
             accel = Mathf.Max(accel * 2.8f, 8f);
         currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, accel * dt);
 
-        bool canDrift = enableDrifting && currentSpeed >= driftMinSpeed && absAngle <= 100f && edgeAhead < 0.5f;
+        bool canDrift = enableDrifting && currentSpeed >= driftMinSpeed && absAngle <= 100f && edgeAhead < 0.5f && Time.time >= driftLockoutUntil && Time.time >= circlingRecoveryUntil;
         float driftThreshold = IsDrifting ? driftExitAngle : driftEnterAngle;
         bool wantsDrift = canDrift && demand >= driftThreshold;
         if (!wantsDrift && canDrift && IsDrifting && driftRunTimer < driftMinTime)
             wantsDrift = true;
         IsDrifting = wantsDrift;
+        if (enableAntiCircling && IsDrifting && driftRunTimer + dt > maxDriftDuration)
+        {
+            IsDrifting = false;
+            driftLockoutUntil = Time.time + driftLockoutAfterMax;
+        }
         if (IsDrifting)
         {
             driftRunTimer += dt;
@@ -490,6 +513,8 @@ public class AICar : MonoBehaviour
             turnResponse *= driftYawMultiplier;
         float turnBlend = 1f - Mathf.Exp(-turnResponse * dt);
         pathRotation = Quaternion.Slerp(pathRotation, targetRotation, turnBlend);
+        if (UpdateCirclingGuard())
+            return;
 
         float targetDriftAngle = IsDrifting ? turnSign * Mathf.Min(driftBodyAngle, demand * 0.55f) : 0f;
         driftAngle = Mathf.MoveTowards(driftAngle, targetDriftAngle, driftBodyYawSpeed * dt);
@@ -520,6 +545,41 @@ public class AICar : MonoBehaviour
         if (stepAssist != null && stepAssist.IsAssisting)
             velocity.y = Mathf.Max(velocity.y, stepAssist.AssistVerticalSpeed);
         rb.MovePosition(rb.position + velocity * dt);
+    }
+
+    private bool UpdateCirclingGuard()
+    {
+        float yaw = pathRotation.eulerAngles.y;
+        yawSinceProgress += Mathf.DeltaAngle(lastPathYaw, yaw);
+        lastPathYaw = yaw;
+        if (!enableAntiCircling || Mathf.Abs(yawSinceProgress) < maxYawWithoutProgress)
+            return false;
+
+        yawSinceProgress = 0f;
+        IsDrifting = false;
+        wasDrifting = false;
+        driftRunTimer = 0f;
+        driftAngle = 0f;
+        driftLateralVelocity = 0f;
+        circlingRecoveryUntil = Time.time + circlingRecoveryDuration;
+        driftLockoutUntil = circlingRecoveryUntil;
+        if (Time.time - lastCirclingTime > circlingRespawnWindow)
+            circlingStrikes = 0;
+        lastCirclingTime = Time.time;
+        circlingStrikes++;
+
+        if (circlingStrikes >= 2 && lastTouchedWaypoint >= 0 && waypoints != null && lastTouchedWaypoint < waypoints.Length && waypoints[lastTouchedWaypoint] != null)
+        {
+            circlingStrikes = 0;
+            RespawnAtLastWaypoint();
+            return true;
+        }
+
+        lastTouchedWaypoint = currentWaypointIndex;
+        currentWaypointIndex = (currentWaypointIndex + 1) % waypoints.Length;
+        if (currentWaypointIndex == 0)
+            LapArmed = true;
+        return false;
     }
 
     private void UpdateEnvironmentProbes(float dt)
@@ -667,12 +727,15 @@ public class AICar : MonoBehaviour
             Vector3 toTarget = target - rb.position;
             toTarget.y = 0f;
             float reachDistance = Mathf.Max(waypointReachDistance, Mathf.Min(4f, currentSpeed * 0.2f));
+            if (Time.time < circlingRecoveryUntil)
+                reachDistance *= 2.5f;
             bool reached = toTarget.sqrMagnitude <= reachDistance * reachDistance;
             bool passed = HasPassedWaypoint(currentWaypointIndex, target);
             if (!reached && !passed)
                 break;
 
             lastTouchedWaypoint = currentWaypointIndex;
+            yawSinceProgress = 0f;
             currentWaypointIndex = (currentWaypointIndex + 1) % waypoints.Length;
             if (currentWaypointIndex == 0)
                 LapArmed = true;
