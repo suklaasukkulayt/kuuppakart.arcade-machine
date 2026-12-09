@@ -1,9 +1,14 @@
+using System.Text;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class StartMenuManager : MonoBehaviour
 {
     [SerializeField] private KuuppaKartPauseMenu settingsMenu;
+    [SerializeField] private GameObject helpPanel;
+    [SerializeField] private TMP_Text helpText;
+
     private KuuppaKartControls controls;
     private bool startRequested;
 
@@ -12,6 +17,13 @@ public class StartMenuManager : MonoBehaviour
         controls = GetComponent<KuuppaKartControls>();
         if (controls == null)
             controls = KuuppaKartControls.EnsureInstance();
+
+        if (helpPanel != null)
+        {
+            helpPanel.SetActive(false);
+            if (helpText == null)
+                helpText = helpPanel.GetComponentInChildren<TMP_Text>(true);
+        }
     }
 
     private void OnEnable()
@@ -24,10 +36,19 @@ public class StartMenuManager : MonoBehaviour
         if (SceneManager.GetActiveScene().name != "StartScreen")
             return;
 
-        if (settingsMenu != null && settingsMenu.IsOpen)
-            return;
         if (controls == null)
             controls = KuuppaKartControls.EnsureInstance();
+
+        if (helpPanel != null && helpPanel.activeSelf)
+        {
+            if (controls != null && controls.MenuBackPressed)
+                CloseHelp();
+            return;
+        }
+
+        if (settingsMenu != null && settingsMenu.IsOpen)
+            return;
+
         if (controls != null && controls.StartPressed)
             StartGame();
     }
@@ -55,9 +76,79 @@ public class StartMenuManager : MonoBehaviour
         OpenVideoSettings();
     }
 
+    public void OpenHelp()
+    {
+        if (SceneManager.GetActiveScene().name != "StartScreen" || helpPanel == null)
+            return;
+
+        if (settingsMenu != null && settingsMenu.IsOpen)
+            return;
+
+        if (controls == null)
+            controls = KuuppaKartControls.EnsureInstance();
+
+        if (helpText != null)
+            helpText.text = BuildHelpText();
+
+        helpPanel.SetActive(true);
+    }
+
+    public void CloseHelp()
+    {
+        if (helpPanel != null)
+            helpPanel.SetActive(false);
+    }
+
+    
+    private string BuildHelpText()
+    {
+        if (controls == null)
+            return "Controls unavailable.";
+
+        bool controller = settingsMenu != null && settingsMenu.SelectedController;
+        bool arcade = controls.Profile == KuuppaKartControlProfile.Arcade;
+
+        StringBuilder sb = new StringBuilder();
+        sb.AppendLine("Profile: " + controls.Profile.ToString().ToUpperInvariant());
+        sb.AppendLine();
+
+        sb.AppendLine(controller ? "CONTROLLER" : "KEYBOARD");
+        AddBinding(sb, "Accelerate", KuuppaKartAction.Accelerate, controller);
+        AddBinding(sb, "Brake", KuuppaKartAction.Brake, controller);
+        AddBinding(sb, "Turn left", KuuppaKartAction.TurnLeft, controller);
+        AddBinding(sb, "Turn right", KuuppaKartAction.TurnRight, controller);
+        AddBinding(sb, "Boost", KuuppaKartAction.Boost, controller);
+        AddBinding(sb, "Drift", KuuppaKartAction.Drift, controller);
+        AddBinding(sb, "Look back", KuuppaKartAction.LookBack, controller);
+        AddBinding(sb, "Pause", KuuppaKartAction.Pause, controller);
+        AddBinding(sb, "Reset car", KuuppaKartAction.Reset, controller);
+        AddBinding(sb, "Start game", KuuppaKartAction.Start, controller);
+
+        sb.AppendLine();
+        sb.AppendLine("MENU");
+
+        if (!arcade || controller)
+        {
+            AddBinding(sb, "Navigate up", KuuppaKartAction.MenuUp, controller);
+            AddBinding(sb, "Navigate down", KuuppaKartAction.MenuDown, controller);
+        }
+
+        AddBinding(sb, "Navigate left", KuuppaKartAction.MenuLeft, controller);
+        AddBinding(sb, "Navigate right", KuuppaKartAction.MenuRight, controller);
+        AddBinding(sb, "Confirm", KuuppaKartAction.MenuConfirm, controller);
+        AddBinding(sb, "Back", KuuppaKartAction.MenuBack, controller);
+
+        return sb.ToString();
+    }
+
+    private void AddBinding(StringBuilder sb, string label, KuuppaKartAction action, bool controller)
+    {
+        sb.AppendLine(label + ": " + controls.GetBindingDisplayName(action, controller));
+    }
+
     public void StartGame()
     {
-        if (startRequested || SceneManager.GetActiveScene().name != "StartScreen" || SceneTransitionManager.IsTransitioning || (settingsMenu != null && settingsMenu.IsOpen))
+        if (startRequested || SceneManager.GetActiveScene().name != "StartScreen" || SceneTransitionManager.IsTransitioning || (settingsMenu != null && settingsMenu.IsOpen) || (helpPanel != null && helpPanel.activeSelf))
             return;
         if (!Application.CanStreamedLevelBeLoaded("DifficultySelect"))
         {

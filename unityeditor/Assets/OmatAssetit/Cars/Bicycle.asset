@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ca2103f79c001d4ba18b4ac4855ff56, type: 3}
+  m_Name: Bicycle
+  m_EditorClassIdentifier: Assembly-CSharp::CarDefinition
+  id: bicycle
+  displayName: Bicycle?
+  description: WHY?? Imagine pedaling around in a racing track...
+  visualPrefab: {fileID: 6669599918551377397, guid: 1539865e7e6633d48ae273348fe7f433,
+    type: 3}
+  visualLocalPosition: {x: 0, y: 0, z: 0}
+  visualLocalEulerAngles: {x: 0, y: 0, z: 0}
+  visualLocalScale: {x: 1, y: 1, z: 1}
+  scale: 0.8
+  applyStatsToPlayer: 1
+  topSpeed: 2
+  acceleration: 3
+  boostMaxSpeed: 2
+  boostAcceleration: 3
+  boostDuration: 0.1
+  boostCooldown: 1000
+  turnSpeed: 70
+  brakePower: 2
+  driftMinSpeed: 1.5
+  driftTurnThreshold: 0.05
+  driftYawMultiplier: 1.89
+  driftLateralAcceleration: 0
+  driftLateralSpeed: 0
+  driftRecoveryGrip: 9
+  driftBodyAngle: 3.8
+  driftBodyYawSpeed: 115
+  rigidbodyMass: 30
+  overrideMinimapColor: 0
+  minimapColor: {r: 0.25, g: 0.47489804, b: 1, a: 1}

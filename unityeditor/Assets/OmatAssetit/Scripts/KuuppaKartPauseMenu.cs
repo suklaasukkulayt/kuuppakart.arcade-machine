@@ -107,6 +107,7 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
     private static readonly string[] PresetNames = { "Potato", "Low", "Balanced", "High" };
 
     public bool IsOpen => menuOpen;
+    public bool SelectedController => selectedController;
 
     private void Awake()
     {

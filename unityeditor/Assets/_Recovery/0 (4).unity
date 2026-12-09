@@ -1336,12 +1336,71 @@ MonoBehaviour:
   rotationSpeed: 5
   acceleration: 6
   topSpeedAccelerationFactor: 0.35
+  waypointReachDistance: 2.5
+  minLookAheadDistance: 3.5
+  lookAheadPerSpeed: 0.25
+  cornerSpeedMultiplier: 0.72
+  maxLaneOffset: 1.1
+  laneWanderAmount: 0.3
+  laneWanderSpeed: 0.18
+  laneChangeSpeed: 2.2
+  speedVariation: 0.05
+  enableOvertaking: 1
+  overtakeDetectionDistance: 11
+  overtakeCorridorWidth: 4
+  overtakeOffset: 1.7
   easyModeSpeedMultiplier: 0.85
   hardModeSpeedMultiplier: 1.15
-  easyModeStartOffsetBack: 6
+  enableDrifting: 1
+  driftMinSpeed: 4
+  driftSteerThreshold: 0.12
+  driftLateralAcceleration: 10
+  driftLateralSpeed: 2.4
+  driftRecoveryGrip: 8
+  driftYawMultiplier: 1.18
+  driftBoostMinDuration: 0.45
+  driftBoostInstantSpeed: 2.5
+  driftBoostSpeedBonus: 3
+  driftBoostAcceleration: 18
+  driftBoostDuration: 1.25
+  driftBoostCooldown: 0.65
+  driftEnterAngle: 30
+  driftExitAngle: 14
+  driftCurveWeight: 0.8
+  driftBodyAngle: 22
+  driftBodyYawSpeed: 160
+  driftMinTime: 0.3
+  driftSlideSpeed: 0.6
+  enableAntiCircling: 1
+  maxDriftDuration: 1.8
+  driftLockoutAfterMax: 1.2
+  maxYawWithoutProgress: 330
+  circlingRecoveryDuration: 2.5
+  circlingRespawnWindow: 12
+  enableEdgeAwareness: 1
+  edgeProbeAhead: 3.5
+  edgeProbeAheadPerSpeed: 0.3
+  edgeProbeSide: 1.4
+  edgeDropThreshold: 0.7
+  edgeProbeHeight: 1.2
+  edgePushDistance: 4.5
+  edgeSpeedMultiplier: 0.75
+  edgeProbeInterval: 0.04
+  respawnFallDistance: 6
+  maxStepHeight: 0.4
+  alignToSlope: 1
+  maxTiltAngle: 70
+  tiltResponse: 14
+  tiltProbeFraction: 0.85
+  isPedestrian: 0
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
   stunImpactThreshold: 6
   stunDuration: 1.5
   extraSpinTorque: 8
+  knockbackUpFactor: 0.28
+  spinImpactFactor: 0.12
 --- !u!114 &215670168
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10351,6 +10410,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Player
   baseSpeed: 10
   turnSpeed: 130
+  driftMinSpeed: 4
+  driftTurnThreshold: 0.12
+  driftYawMultiplier: 1.25
+  driftLateralAcceleration: 16
+  driftLateralSpeed: 4.5
+  driftRecoveryGrip: 9
+  driftBodyAngle: 16
+  driftBodyYawSpeed: 120
+  driftBoostMinDuration: 0.45
+  driftBoostInstantSpeed: 2.5
+  driftBoostSpeedBonus: 3
+  driftBoostAcceleration: 18
+  driftBoostDuration: 1.25
+  driftBoostCooldown: 0.65
   acceleration: 7
   topSpeedAccelerationFactor: 0.35
   coastDeceleration: 3.5
@@ -10369,6 +10442,7 @@ MonoBehaviour:
   upFactor: 0.15
   minSpin: 1.5
   maxSpin: 6
+  crashReferenceMass: 1
   boostSpeed: 15
   boostAcceleration: 14
   boostDuration: 1.5
@@ -10385,18 +10459,52 @@ MonoBehaviour:
   maxSlopeAngle: 55
   alignSharpness: 12
   maxDepenetrationVelocity: 3
+  groundProbeSideOffset: 0.3
+  stepClimbSpeed: 1.8
   lightObjectMassRatio: 0.25
   lowObstacleHeight: 0.35
   blockedTimeLimit: 0.15
-  slopeGravityFactor: 1
-  slopeHoldAcceleration: 2
+  slopeGravityMultiplier: 1
+  slopeRollResistance: 2
   maxRollBackSpeed: 8
   boostSlopeFactor: 0.1
+  slopeRestThreshold: 0.5
+  flatSlopeDeadzone: 1.5
+  downhillOverspeedFactor: 0.25
+  overspeedSlopeHold: 2
+  climbAssistReserve: 1.5
+  climbAssistSpeedFraction: 0.35
+  frictionlessCollider: 1
+  interpolateBody: 1
+  collisionMode: 3
+  lockHeadingToSteering: 1
+  headingResyncAngle: 4
+  alignDeadzoneAngle: 0.35
+  restVerticalSpeed: 0.25
+  freezePhysicsRotationWhenGrounded: 1
+  stepHeightcap: 0.5
+  microLipIgnoreHeight: 0.08
+  microStepMinRise: 0.004
+  stepProbeLowHeight: 0.012
+  groundNormalNoiseAngle: 6
+  groundNormalSlowRate: 5
+  slopeAccelSmoothing: 8
+  minFlatSlopeDeadzone: 3
+  showGroundDebug: 0
+  stepLookAheadTime: 0.15
+  stepUpMaxClimbSpeed: 5
+  stepFaceMaxNormalY: 0.75
   frontalCrashDot: 0.8
   carHitMinSpeed: 4
   carBounceFactor: 0.6
   carUpFactor: 0.4
   carSpinMultiplier: 1.8
+  aiHitMaxMassFactor: 1.25
+  aiHitMaxTransferredSpeed: 9
+  aiHitMaxBounceSpeed: 6
+  aiHitMaxUpSpeed: 4
+  aiHitMassUpBonus: 0.1
+  aiHitMaxSpin: 7
   wallHardHitSpeed: 10
   wallExtraBounce: 3
   wallExtraSpin: 4
@@ -10484,6 +10592,17 @@ MonoBehaviour:
   lapsText: {fileID: 0}
   missedCheckpointMessageDuration: 2
   missedCheckpointSuppressionAfterLap: 5
+  checkpointMessageText: {fileID: 0}
+  checkpointHitMessageDuration: 0.9
+  checkpointMissedMessageDuration: 1.8
+  missedMessageSizeMultiplier: 1.5
+  checkpointHitColor: {r: 0.18, g: 1, b: 0.35, a: 1}
+  checkpointMissedColor: {r: 1, g: 0.12, b: 0.08, a: 1}
+  missedCheckpointGlowMaterial: {fileID: 0}
+  missedCheckpointGlowColor: {r: 1, g: 0.08, b: 0.025, a: 0.95}
+  missedCheckpointGlowWidth: 0.12
+  missedCheckpointGlowScale: 1.18
+  missedCheckpointGlowPulseSpeed: 3.5
 --- !u!114 &1343382161
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10496,7 +10615,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a3615c725a70fd34db4dcad6e8edfbf9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerControlShortcuts_Rigidbody
-  teleportPosition: {x: 13, y: 0, z: 47}
   fallYThreshold: -5
   angleThreshold: 45
   angularVelocityMin: 0.5
@@ -14533,10 +14651,16 @@ MonoBehaviour:
   lapsText: {fileID: 0}
   racetimeText: {fileID: 0}
   parasIkinAikaText: {fileID: 0}
+  leaderboardText: {fileID: 0}
+  raceTimeHudText: {fileID: 0}
+  playerPositionText: {fileID: 0}
+  raceHudRefreshInterval: 0.2
+  aiFinishTimeout: 60
   victoryCamera: {fileID: 0}
   victoryCameraHeight: 15
-  victoryCameraTransitionDuration: 2.2
-  victoryCameraArcHeight: 2
+  victoryCameraDistance: 8
+  victoryCameraSideOffset: 2.7
+  victoryCameraLookHeight: 1.2
   victoryCameraFollowSpeed: 7
   backToMenuDelay: 10
   mainMenuSceneName: StartScreen
