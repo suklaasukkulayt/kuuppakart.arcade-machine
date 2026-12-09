@@ -10093,7 +10093,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Remove terrain
+  m_text: Terrain
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 1622d5c044bcd68469df6508fbeeef13, type: 2}
   m_sharedMaterial: {fileID: 6262807068219313572, guid: 1622d5c044bcd68469df6508fbeeef13,
@@ -11441,7 +11441,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 40101488}
         m_TargetAssemblyTypeName: StartMenuManager, Assembly-CSharp
-        m_MethodName: OpenControlsSettings
+        m_MethodName: OpenGameplaySettings
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}

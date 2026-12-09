@@ -33,7 +33,8 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
     private const string LookBackKey = "KuuppaKart_Gameplay_DisableLookBackAnimation";
     private const string ThemeKey = "KuuppaKart_Gameplay_Theme";
     private bool applySceneEffects;
-    private static bool lookBackAnimationDisabled = PlayerPrefs.GetInt(LookBackKey, 0) != 0;
+    private static int lookBackCache = -1;
+    private static bool lookBackAnimationDisabled { get { if (lookBackCache < 0) lookBackCache = PlayerPrefs.GetInt(LookBackKey, 0); return lookBackCache != 0; } set { lookBackCache = value ? 1 : 0; } }
 
     [Header("Scene references")]
     [SerializeField] private Terrain[] terrains;

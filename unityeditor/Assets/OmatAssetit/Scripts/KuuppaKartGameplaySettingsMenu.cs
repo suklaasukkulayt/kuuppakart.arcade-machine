@@ -37,7 +37,7 @@ public sealed class KuuppaKartGameplaySettingsMenu : MonoBehaviour
     private readonly Dictionary<TMP_Text, Color> originalTextColors = new Dictionary<TMP_Text, Color>();
     private KuuppaKartControls controls;
     private int selection;
-
+    private int openedFrame = -1;
     public bool IsOpen => panel != null && panel.activeSelf;
 
     private bool PointerInputEnabled => controls != null && (controls.MouseMenuInputEnabled || controls.TouchInputMode);
@@ -58,7 +58,7 @@ public sealed class KuuppaKartGameplaySettingsMenu : MonoBehaviour
 
     private void Update()
     {
-        if (!IsOpen)
+        if (!IsOpen || Time.frameCount == openedFrame)
             return;
 
         if (controls == null)
@@ -89,6 +89,7 @@ public sealed class KuuppaKartGameplaySettingsMenu : MonoBehaviour
             return;
 
         panel.SetActive(true);
+        openedFrame = Time.frameCount;
         selection = FindFirstValidEntry();
         RefreshValues();
         RefreshHighlights();
@@ -166,6 +167,7 @@ public sealed class KuuppaKartGameplaySettingsMenu : MonoBehaviour
 
     private void ConfirmSelection()
     {
+        Debug.Log("GameplaySettingsMenu confirm: selection=" + selection + " settingsNull=" + (settings == null) + " entries=" + (entries == null ? -1 : entries.Length));
         if (settings == null || entries == null || selection < 0 || selection >= entries.Length || entries[selection] == null)
             return;
 
