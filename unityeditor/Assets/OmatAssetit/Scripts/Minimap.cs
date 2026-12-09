@@ -191,6 +191,7 @@ public class Minimap : MonoBehaviour
         GameObject cameraObject = new GameObject("Track Minimap Camera");
         cameraObject.hideFlags = HideFlags.HideInHierarchy;
         mapCamera = cameraObject.AddComponent<Camera>();
+        cameraObject.AddComponent<MinimapFogBypass>();
         mapCamera.orthographic = true;
         mapCamera.orthographicSize = halfHeight;
         mapCamera.aspect = aspect;

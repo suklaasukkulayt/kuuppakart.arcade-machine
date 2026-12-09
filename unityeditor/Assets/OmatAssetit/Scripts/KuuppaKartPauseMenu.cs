@@ -228,10 +228,21 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
         if (controls == null)
             return;
 
-        if (gameplayScene && controls.PausePressed && !menuOpen)
+        if (controls.PausePressed)
         {
-            OpenMenu();
-            return;
+            GameplayFreecam freecam = FindFirstObjectByType<GameplayFreecam>();
+
+            if (freecam != null && freecam.IsActive)
+            {
+                freecam.Toggle();
+                return;
+            }
+
+            if (gameplayScene && !menuOpen)
+            {
+                OpenMenu();
+                return;
+            }
         }
 
         if (!menuOpen)

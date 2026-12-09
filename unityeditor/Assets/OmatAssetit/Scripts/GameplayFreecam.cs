@@ -1,5 +1,6 @@
-
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 [DisallowMultipleComponent]
@@ -9,6 +10,7 @@ public sealed class GameplayFreecam : MonoBehaviour
     [SerializeField, Min(0.1f)] private float moveSpeed = 12f;
     [SerializeField, Min(1f)] private float fastMoveMultiplier = 4f;
     [SerializeField, Min(0.01f)] private float mouseSensitivity = 0.12f;
+    [SerializeField, Min(1f)] private float controllerLookSpeed = 150f;
 
     private Transform cameraTransform;
     private Transform originalParent;
@@ -20,6 +22,8 @@ public sealed class GameplayFreecam : MonoBehaviour
     private LookBackCamera followCamera;
     private Player player;
     private Rigidbody playerBody;
+    private KuuppaKartControls controls;
+    private PelaajanKierrosTarkastus checkpointHud;
     private bool originalFollowEnabled;
     private bool originalPlayerEnabled;
     private RigidbodyConstraints originalConstraints;
@@ -28,6 +32,7 @@ public sealed class GameplayFreecam : MonoBehaviour
 
     private float yaw;
     private float pitch;
+    private readonly List<RaycastResult> pointerResults = new List<RaycastResult>();
 
     public bool IsActive { get; private set; }
 
@@ -41,6 +46,7 @@ public sealed class GameplayFreecam : MonoBehaviour
 
     private void StartFreecam()
     {
+        controls = KuuppaKartControls.EnsureInstance();
         GameObject playerObject = GameObject.FindWithTag("Player");
 
         if (playerObject != null)
@@ -56,7 +62,13 @@ public sealed class GameplayFreecam : MonoBehaviour
             followCamera = FindFirstObjectByType<LookBackCamera>();
 
         if (player != null)
+        {
             playerBody = player.GetComponent<Rigidbody>();
+            checkpointHud = player.GetComponentInChildren<PelaajanKierrosTarkastus>(true);
+        }
+
+        if (checkpointHud == null)
+            checkpointHud = FindFirstObjectByType<PelaajanKierrosTarkastus>();
 
         Camera targetCamera = followCamera != null && followCamera.carCamera != null ? followCamera.carCamera.GetComponent<Camera>() : null;
 
@@ -102,10 +114,16 @@ public sealed class GameplayFreecam : MonoBehaviour
 
         cameraTransform.SetParent(null, true);
         IsActive = true;
+
+        if (controls != null)
+            controls.SetFreecamMode(true);
     }
 
     private void StopFreecam()
     {
+        if (!IsActive)
+            return;
+
         IsActive = false;
 
         if (cameraTransform != null)
@@ -136,6 +154,9 @@ public sealed class GameplayFreecam : MonoBehaviour
         if (followCamera != null)
             followCamera.enabled = originalFollowEnabled;
 
+        if (controls != null)
+            controls.SetFreecamMode(false);
+
         Cursor.lockState = originalCursorLockState;
         Cursor.visible = originalCursorVisible;
 
@@ -154,41 +175,119 @@ public sealed class GameplayFreecam : MonoBehaviour
             return;
         }
 
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
-
         Keyboard keyboard = Keyboard.current;
         Mouse mouse = Mouse.current;
+        Gamepad gamepad = Gamepad.current;
+        Touchscreen touchscreen = Touchscreen.current;
+
+        CheckUnsupportedPointerInput(mouse, touchscreen);
 
         if (mouse != null)
         {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+
             Vector2 look = mouse.delta.ReadValue();
             yaw += look.x * mouseSensitivity;
-            pitch = Mathf.Clamp(pitch - look.y * mouseSensitivity, -89f, 89f);
-            cameraTransform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+            pitch -= look.y * mouseSensitivity;
+        }
+        else
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
         }
 
-        if (keyboard == null)
-            return;
+        float dt = Time.unscaledDeltaTime;
 
-        Vector3 direction = Vector3.zero;
+        if (gamepad != null)
+        {
+            Vector2 look = gamepad.rightStick.ReadValue();
+            yaw += look.x * controllerLookSpeed * dt;
+            pitch -= look.y * controllerLookSpeed * dt;
+        }
 
-        if (keyboard.wKey.isPressed) direction += cameraTransform.forward;
-        if (keyboard.sKey.isPressed) direction -= cameraTransform.forward;
-        if (keyboard.aKey.isPressed) direction -= cameraTransform.right;
-        if (keyboard.dKey.isPressed) direction += cameraTransform.right;
-        if (keyboard.spaceKey.isPressed) direction += Vector3.up;
-        if (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed) direction -= Vector3.up;
+        pitch = Mathf.Clamp(pitch, -89f, 89f);
+        cameraTransform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+
+        Vector2 planarMovement = Vector2.zero;
+        float verticalMovement = 0f;
+        bool fastMovement = false;
+
+        if (keyboard != null)
+        {
+            if (keyboard.wKey.isPressed) planarMovement.y += 1f;
+            if (keyboard.sKey.isPressed) planarMovement.y -= 1f;
+            if (keyboard.aKey.isPressed) planarMovement.x -= 1f;
+            if (keyboard.dKey.isPressed) planarMovement.x += 1f;
+
+            if (keyboard.spaceKey.isPressed) verticalMovement += 1f;
+            if (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed) verticalMovement -= 1f;
+
+            fastMovement = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
+        }
+
+        if (gamepad != null)
+        {
+            planarMovement += gamepad.leftStick.ReadValue();
+            verticalMovement += gamepad.rightTrigger.ReadValue() - gamepad.leftTrigger.ReadValue();
+            fastMovement |= gamepad.rightShoulder.isPressed;
+        }
+
+        Vector3 direction =
+            cameraTransform.forward * planarMovement.y +
+            cameraTransform.right * planarMovement.x +
+            Vector3.up * verticalMovement;
 
         if (direction.sqrMagnitude > 1f)
             direction.Normalize();
 
         float speed = moveSpeed;
 
-        if (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed)
+        if (fastMovement)
             speed *= fastMoveMultiplier;
 
-        cameraTransform.position += direction * speed * Time.unscaledDeltaTime;
+        cameraTransform.position += direction * speed * dt;
+    }
+
+    private void CheckUnsupportedPointerInput(Mouse mouse, Touchscreen touchscreen)
+    {
+        if (touchscreen != null && touchscreen.primaryTouch.press.wasPressedThisFrame)
+        {
+            ShowPointerWarning(touchscreen.primaryTouch.position.ReadValue());
+            return;
+        }
+
+        if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+            ShowPointerWarning(mouse.position.ReadValue());
+    }
+
+    private void ShowPointerWarning(Vector2 position)
+    {
+        EventSystem eventSystem = EventSystem.current;
+
+        if (eventSystem != null)
+        {
+            pointerResults.Clear();
+
+            PointerEventData pointer = new PointerEventData(eventSystem)
+            {
+                position = position
+            };
+
+            eventSystem.RaycastAll(pointer, pointerResults);
+
+            for (int i = 0; i < pointerResults.Count; i++)
+            {
+                KuuppaKartTouchButton button =
+                    pointerResults[i].gameObject.GetComponentInParent<KuuppaKartTouchButton>();
+
+                if (button != null && button.action == KuuppaKartAction.Pause)
+                    return;
+            }
+        }
+
+        if (checkpointHud != null)
+            checkpointHud.ShowFreecamInputMessage();
     }
 
     private void OnDisable()

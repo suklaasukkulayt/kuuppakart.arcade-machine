@@ -137,6 +137,11 @@ public class PelaajanKierrosTarkastus : MonoBehaviour
         missedCheckpointRoutine = StartCoroutine(MissedCheckpointsRoutine());
     }
 
+    public void ShowFreecamInputMessage()
+    {
+        ShowCheckpointMessage("Freecam is keyboard (+ controller) only!", new Color(1f, 0.8f, 0.25f, 1f), false, 2f);
+    }
+
     private IEnumerator MissedCheckpointsRoutine()
     {
         lapsText.text = "<mark=#ff000050>You didn't hit all checkpoints!</mark>";

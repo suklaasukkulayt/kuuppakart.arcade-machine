@@ -32553,10 +32553,10 @@ MonoBehaviour:
     root: {fileID: 1497301949}
     fogEnabled: 1
     fogMode: 3
-    fogColor: {r: 0.27058825, g: 0.25490198, b: 0.37254903, a: 0}
-    fogDensity: 0.11
-    fogStartDistance: 0
-    fogEndDistance: 100
+    fogColor: {r: 0.09019608, g: 0.09803922, b: 0.37254903, a: 0}
+    fogDensity: 0.08
+    fogStartDistance: 90
+    fogEndDistance: 320
     enableNight: 1
     overrideLighting: 0
     sun: {fileID: 410087040}

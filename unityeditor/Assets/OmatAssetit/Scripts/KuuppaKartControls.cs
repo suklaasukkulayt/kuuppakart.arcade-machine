@@ -54,6 +54,8 @@ public sealed class KuuppaKartControls : MonoBehaviour
     private InputActionRebindingExtensions.RebindingOperation activeRebinding;
     private bool onScreenButtonsVisible;
     private Vector2 onScreenJoystick;
+    private bool freecamMode;
+    private readonly Dictionary<GameObject, bool> freecamUiOriginalStates = new Dictionary<GameObject, bool>();
 
     private void Awake()
     {
@@ -106,6 +108,8 @@ public sealed class KuuppaKartControls : MonoBehaviour
 
     private void DetectInputDeviceForOnScreenButtons()
     {
+        if (freecamMode)
+            return;
         bool touchInput = false;
         Touchscreen touchscreen = Touchscreen.current;
         if (touchscreen != null)
@@ -168,6 +172,8 @@ public sealed class KuuppaKartControls : MonoBehaviour
             return;
 
         onScreenButtonsVisible = visible;
+        if (freecamMode)
+            return;
         for (int i = onScreenButtonRoots.Count - 1; i >= 0; i--)
         {
             GameObject root = onScreenButtonRoots[i];
@@ -181,6 +187,74 @@ public sealed class KuuppaKartControls : MonoBehaviour
         }
     }
 
+    public void SetFreecamMode(bool enabled)
+    {
+        if (freecamMode == enabled)
+            return;
+
+        freecamMode = enabled;
+        onScreenHeld.Clear();
+        onScreenPressedFrame.Clear();
+        onScreenJoystick = Vector2.zero;
+
+        if (freecamMode)
+        {
+            for (int i = 0; i < onScreenButtonRoots.Count; i++)
+            {
+                GameObject root = onScreenButtonRoots[i];
+
+                if (root == null)
+                    continue;
+                root.SetActive(true);
+                KuuppaKartTouchButton[] buttons = root.GetComponentsInChildren<KuuppaKartTouchButton>(true);
+
+                for (int j = 0; j < buttons.Length; j++)
+                {
+                    KuuppaKartTouchButton button = buttons[j];
+                    if (button == null)
+                        continue;
+
+                    SetFreecamUiObject(button.gameObject, button.action == KuuppaKartAction.Pause);
+            }
+                KuuppaKartTouchJoystick[] joysticks = root.GetComponentsInChildren<KuuppaKartTouchJoystick>(true);
+
+                for (int j = 0; j < joysticks.Length; j++)
+                    if (joysticks[j] != null)
+                        SetFreecamUiObject(joysticks[j].gameObject, false);
+            }
+        }
+        else
+        {
+            foreach (KeyValuePair<GameObject, bool> pair in freecamUiOriginalStates)
+            {
+                if (pair.Key != null)
+                    pair.Key.SetActive(pair.Value);
+            }
+
+            freecamUiOriginalStates.Clear();
+
+            for (int i = 0; i < onScreenButtonRoots.Count; i++)
+            {
+                GameObject root = onScreenButtonRoots[i];
+
+                if (root != null)
+                    root.SetActive(onScreenButtonsVisible);
+            }
+        }
+    }
+
+    private void SetFreecamUiObject(GameObject target, bool visible)
+    {
+        if (target == null)
+            return;
+
+        if (!freecamUiOriginalStates.ContainsKey(target))
+            freecamUiOriginalStates.Add(target, target.activeSelf);
+
+        bool shouldBeActive = visible && freecamUiOriginalStates[target];
+        if (target.activeSelf != shouldBeActive)
+            target.SetActive(shouldBeActive);
+    }
     public static KuuppaKartControls EnsureInstance()
     {
         if (Instance != null)
