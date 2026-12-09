@@ -14291,11 +14291,16 @@ MonoBehaviour:
     label: {fileID: 1410585848}
     value: {fileID: 299246837}
     action: 3
+  - button: {fileID: 75732496}
+    highlightGraphic: {fileID: 75732497}
+    label: {fileID: 1513134330}
+    value: {fileID: 1364367969}
+    action: 4
   - button: {fileID: 783594614}
     highlightGraphic: {fileID: 783594613}
     label: {fileID: 1447184873}
     value: {fileID: 0}
-    action: 4
+    action: 5
   settings: {fileID: 1451050412}
   pauseMenu: {fileID: 1451050410}
   selectedBackgroundColor: {r: 0.05, g: 0.42, b: 0.61, a: 1}
@@ -14352,6 +14357,7 @@ MonoBehaviour:
     ambientGroundColor: {r: 0.03529412, g: 0.03137255, b: 0.06666667, a: 0}
     dayAmbientIntensity: 0.5
     nightAmbientIntensity: 0.18
+  nightSkybox: {fileID: 0}
   nightSunMultiplier: 0
   nightAmbientMultiplier: 0
 --- !u!224 &1451050413

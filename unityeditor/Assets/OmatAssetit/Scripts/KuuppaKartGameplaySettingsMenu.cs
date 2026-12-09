@@ -13,6 +13,7 @@ public sealed class KuuppaKartGameplaySettingsMenu : MonoBehaviour
         Terrain,
         LookBackAnimation,
         ChangeSeason,
+        Freecam,
         Back
     }
 
@@ -185,6 +186,9 @@ public sealed class KuuppaKartGameplaySettingsMenu : MonoBehaviour
             case EntryAction.ChangeSeason:
                 settings.NextTheme();
                 break;
+            case EntryAction.Freecam:
+                settings.ToggleFreecam();
+                break;
             case EntryAction.Back:
                 ReturnToPauseMenu();
                 return;
@@ -216,13 +220,16 @@ public sealed class KuuppaKartGameplaySettingsMenu : MonoBehaviour
             switch (entry.action)
             {
                 case EntryAction.Night:
-                    entry.value.text = settings.NightEnabled ? "ON" : "OFF";
+                    entry.value.text = settings.NightActive ? "ON" : "OFF";
                     break;
                 case EntryAction.Terrain:
                     entry.value.text = settings.TerrainRemoved ? "OFF" : "ON";
                     break;
                 case EntryAction.LookBackAnimation:
                     entry.value.text = settings.LookBackAnimationDisabled ? "OFF" : "ON";
+                    break;
+                case EntryAction.Freecam:
+                    entry.value.text = settings.FreecamEnabled ? "ON" : "OFF";
                     break;
                 case EntryAction.ChangeSeason:
                     entry.value.text = settings.CurrentThemeName;

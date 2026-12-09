@@ -16,6 +16,10 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
         [Min(0.0001f)] public float fogDensity = 0.015f;
         public float fogStartDistance = 0f;
         public float fogEndDistance = 250f;
+        [Header("Night")]
+        public bool enableNight;
+
+        [Header("Custom lighting")]
         public bool overrideLighting;
         public Light sun;
         public Color sunColor = Color.white;
@@ -41,6 +45,9 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
     [SerializeField] private Light defaultSun;
     [SerializeField] private ThemeProfile[] themes = { new ThemeProfile() };
 
+    [Header("Night skybox")]
+    [SerializeField] private Material nightSkybox;
+
     [Header("Default night lighting")]
     [Range(0f, 1f)] [SerializeField] private float nightSunMultiplier = 0.15f;
     [Range(0f, 1f)] [SerializeField] private float nightAmbientMultiplier = 0.25f;
@@ -54,6 +61,8 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
     private float defaultFogDensity;
     private float defaultFogStart;
     private float defaultFogEnd;
+    private Material defaultSkybox;
+    private GameplayFreecam freecam;
     private AmbientMode defaultAmbientMode;
     private Color defaultAmbientSky;
     private Color defaultAmbientEquator;
@@ -66,8 +75,17 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
     private float defaultSunIntensity;
 
     public bool NightEnabled => PlayerPrefs.GetInt(NightKey, 0) != 0;
+    public bool NightActive
+    {
+        get
+        {
+            ThemeProfile theme = themes != null && themes.Length > 0 ? themes[GetThemeIndex()] : null;
+            return NightEnabled || (theme != null && theme.enableNight);
+        }
+    }
     public bool TerrainRemoved => PlayerPrefs.GetInt(TerrainKey, 0) != 0;
     public bool LookBackAnimationDisabled => lookBackAnimationDisabled;
+    public bool FreecamEnabled => freecam != null && freecam.IsActive;
 
     public string CurrentThemeName
     {
@@ -87,6 +105,9 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
         applySceneEffects = GameManager.IsGameplayScene(SceneManager.GetActiveScene().name);
         if (!applySceneEffects)
             return;
+        freecam = GetComponent<GameplayFreecam>();
+        if (freecam == null)
+            freecam = gameObject.AddComponent<GameplayFreecam>();
         defaultRenderSun = RenderSettings.sun;
         if (defaultSun == null)
             defaultSun = defaultRenderSun;
@@ -100,6 +121,7 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
 
     private void CaptureSceneDefaults()
     {
+        defaultSkybox = RenderSettings.skybox;
         defaultFogEnabled = RenderSettings.fog;
         defaultFogMode = RenderSettings.fogMode;
         defaultFogColor = RenderSettings.fogColor;
@@ -164,6 +186,15 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
         PlayerPrefs.Save();
     }
 
+    public void ToggleFreecam()
+    {
+        if (freecam == null)
+            freecam = GetComponent<GameplayFreecam>();
+        if (freecam == null)
+            freecam = gameObject.AddComponent<GameplayFreecam>();
+        freecam.Toggle();
+    }
+
     public void NextTheme()
     {
         if (themes == null || themes.Length < 2)
@@ -198,6 +229,10 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
     private void ApplyTheme()
     {
         int index = GetThemeIndex();
+        ThemeProfile theme = themes != null && themes.Length > 0 ? themes[index] : null;
+        bool nightActive = NightEnabled || (theme != null && theme.enableNight);
+        RenderSettings.skybox = nightActive && nightSkybox != null ? nightSkybox : defaultSkybox;
+
         if (themes != null)
         {
             for (int i = 0; i < themes.Length; i++)
@@ -205,25 +240,23 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
                     themes[i].root.SetActive(i == index);
         }
 
-        if (index == 0 || themes == null || themes.Length == 0 || themes[index] == null)
-        {
+        if (theme == null || index == 0)
             ApplyDefaultFog();
-            ApplyDefaultLighting();
-            return;
+        else
+        {
+            RenderSettings.fog = theme.fogEnabled;
+            RenderSettings.fogMode = theme.fogMode;
+            RenderSettings.fogColor = theme.fogColor;
+            RenderSettings.fogDensity = Mathf.Max(0.0001f, theme.fogDensity);
+            RenderSettings.fogStartDistance = theme.fogStartDistance;
+            RenderSettings.fogEndDistance = Mathf.Max(theme.fogStartDistance + 1f, theme.fogEndDistance);
         }
 
-        ThemeProfile theme = themes[index];
-        RenderSettings.fog = theme.fogEnabled;
-        RenderSettings.fogMode = theme.fogMode;
-        RenderSettings.fogColor = theme.fogColor;
-        RenderSettings.fogDensity = Mathf.Max(0.0001f, theme.fogDensity);
-        RenderSettings.fogStartDistance = theme.fogStartDistance;
-        RenderSettings.fogEndDistance = Mathf.Max(theme.fogStartDistance + 1f, theme.fogEndDistance);
-
-        if (theme.overrideLighting)
-            ApplyThemeLighting(theme);
+        if (theme != null && theme.overrideLighting)
+            ApplyThemeLighting(theme, nightActive);
         else
-            ApplyDefaultLighting();
+            ApplyDefaultLighting(nightActive);
+        DynamicGI.UpdateEnvironment();
     }
 
     private void ApplyDefaultFog()
@@ -236,7 +269,7 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
         RenderSettings.fogEndDistance = defaultFogEnd;
     }
 
-    private void ApplyDefaultLighting()
+    private void ApplyDefaultLighting(bool nightActive)
     {
         RenderSettings.sun = defaultRenderSun;
         RenderSettings.ambientMode = defaultAmbientMode;
@@ -244,23 +277,23 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
         RenderSettings.ambientEquatorColor = defaultAmbientEquator;
         RenderSettings.ambientGroundColor = defaultAmbientGround;
         RenderSettings.ambientLight = defaultAmbientLight;
-        RenderSettings.ambientIntensity = defaultAmbientIntensity * (NightEnabled ? nightAmbientMultiplier : 1f);
+        RenderSettings.ambientIntensity = defaultAmbientIntensity * (nightActive ? Mathf.Max(0.25f, nightAmbientMultiplier) : 1f);
 
         if (defaultSun != null)
         {
             defaultSun.enabled = defaultSunEnabled;
             defaultSun.color = defaultSunColor;
-            defaultSun.intensity = defaultSunIntensity * (NightEnabled ? nightSunMultiplier : 1f);
+            defaultSun.intensity = defaultSunIntensity * (nightActive ? Mathf.Max(0.15f, nightSunMultiplier) : 1f);
         }
     }
 
-    private void ApplyThemeLighting(ThemeProfile theme)
+    private void ApplyThemeLighting(ThemeProfile theme, bool nightActive)
     {
         RenderSettings.ambientMode = AmbientMode.Trilight;
         RenderSettings.ambientSkyColor = theme.ambientSkyColor;
         RenderSettings.ambientEquatorColor = theme.ambientEquatorColor;
         RenderSettings.ambientGroundColor = theme.ambientGroundColor;
-        RenderSettings.ambientIntensity = NightEnabled ? theme.nightAmbientIntensity : theme.dayAmbientIntensity;
+        RenderSettings.ambientIntensity = nightActive ? Mathf.Max(0.15f, theme.nightAmbientIntensity) : theme.dayAmbientIntensity;
 
         Light sun = theme.sun != null ? theme.sun : defaultSun;
         if (sun != null)
@@ -268,7 +301,7 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
             RenderSettings.sun = sun;
             sun.enabled = true;
             sun.color = theme.sunColor;
-            sun.intensity = NightEnabled ? theme.nightSunIntensity : theme.daySunIntensity;
+            sun.intensity = nightActive ? Mathf.Max(0.08f, theme.nightSunIntensity) : theme.daySunIntensity;
         }
     }
 

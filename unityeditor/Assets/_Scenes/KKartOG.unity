@@ -32500,11 +32500,16 @@ MonoBehaviour:
     label: {fileID: 1645924839}
     value: {fileID: 2129647032}
     action: 3
+  - button: {fileID: 971005041}
+    highlightGraphic: {fileID: 971005042}
+    label: {fileID: 419505613}
+    value: {fileID: 1761514238}
+    action: 4
   - button: {fileID: 329176969}
     highlightGraphic: {fileID: 329176970}
     label: {fileID: 1643465582}
     value: {fileID: 0}
-    action: 4
+    action: 5
   settings: {fileID: 950448966}
   pauseMenu: {fileID: 950448964}
   selectedBackgroundColor: {r: 0.05, g: 0.42, b: 0.61, a: 1}
@@ -32533,6 +32538,7 @@ MonoBehaviour:
     fogDensity: 0
     fogStartDistance: 0
     fogEndDistance: 0
+    enableNight: 0
     overrideLighting: 0
     sun: {fileID: 0}
     sunColor: {r: 0, g: 0, b: 0, a: 0}
@@ -32548,10 +32554,11 @@ MonoBehaviour:
     fogEnabled: 1
     fogMode: 3
     fogColor: {r: 0.27058825, g: 0.25490198, b: 0.37254903, a: 0}
-    fogDensity: 0.008
+    fogDensity: 0.11
     fogStartDistance: 0
-    fogEndDistance: 200
-    overrideLighting: 1
+    fogEndDistance: 100
+    enableNight: 1
+    overrideLighting: 0
     sun: {fileID: 410087040}
     sunColor: {r: 0.654902, g: 0.7176471, b: 1, a: 0}
     daySunIntensity: 0.55
@@ -32561,8 +32568,9 @@ MonoBehaviour:
     ambientGroundColor: {r: 0.03529412, g: 0.03137255, b: 0.06666667, a: 0}
     dayAmbientIntensity: 0.5
     nightAmbientIntensity: 0.18
-  nightSunMultiplier: 0
-  nightAmbientMultiplier: 0
+  nightSkybox: {fileID: 2100000, guid: 102c3f2cfdcb3d64199f97f4f9aa3d46, type: 2}
+  nightSunMultiplier: 0.15
+  nightAmbientMultiplier: 0.25
 --- !u!4 &950602298 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3899520030807063256, guid: 299e7a1cb6456cf4fa6079cf5978df9b,
