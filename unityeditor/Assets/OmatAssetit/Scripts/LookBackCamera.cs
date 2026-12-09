@@ -47,6 +47,7 @@ public class LookBackCamera : MonoBehaviour
     private Vector3 currentMotionOffset;
     private Quaternion currentMotionRotation = Quaternion.identity;
     private KuuppaKartControls controls;
+    private bool previousLookingBack;
 
     private void Start()
     {
@@ -184,8 +185,17 @@ public class LookBackCamera : MonoBehaviour
         Vector3 targetWorldPosition = playerTransform.position + worldOffset + cameraHeading * currentMotionOffset;
         Quaternion targetWorldRotation = cameraHeading * playerRelativeRotation * currentMotionRotation;
         float smoothTime = 1f / Mathf.Max(1f, viewTransitionSpeed);
-        carCamera.position = Vector3.SmoothDamp(carCamera.position, targetWorldPosition, ref cameraPositionVelocity, smoothTime, Mathf.Infinity, dt);
-        float rotationBlend = 1f - Mathf.Exp(-Mathf.Max(1f, viewTransitionSpeed) * dt);
-        carCamera.rotation = Quaternion.Slerp(carCamera.rotation, targetWorldRotation, rotationBlend);
+        if (KuuppaKartGameplaySettings.DisableLookBackTransition && lookingBack != previousLookingBack)
+        {
+            carCamera.SetPositionAndRotation(targetWorldPosition, targetWorldRotation);
+            cameraPositionVelocity = Vector3.zero;
+        }
+        else
+        {
+            carCamera.position = Vector3.SmoothDamp(carCamera.position, targetWorldPosition, ref cameraPositionVelocity, smoothTime, Mathf.Infinity, dt);
+            float rotationBlend = 1f - Mathf.Exp(-Mathf.Max(1f, viewTransitionSpeed) * dt);
+            carCamera.rotation = Quaternion.Slerp(carCamera.rotation, targetWorldRotation, rotationBlend);
+        }
+previousLookingBack = lookingBack;
     }
 }
