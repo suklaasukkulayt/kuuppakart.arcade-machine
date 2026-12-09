@@ -9739,8 +9739,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KuuppaKartGameplaySettings
   terrains:
-  - {fileID: 0}
-  defaultSun: {fileID: 0}
+  - {fileID: 768890352}
+  defaultSun: {fileID: 410087040}
   themes:
   - displayName: Default
     root: {fileID: 0}
@@ -9969,6 +9969,7 @@ MonoBehaviour:
     action: 3
     binding: 15
   gameplaySettingsMenu: {fileID: 584224909}
+  startScreenButtonsRoot: {fileID: 0}
   selectedBackgroundColor: {r: 0.05, g: 0.42, b: 0.61, a: 1}
   selectedTextColor: {r: 1, g: 0.86, b: 0.25, a: 1}
   editingTextColor: {r: 0.25, g: 1, b: 0.65, a: 1}
@@ -530335,73 +530336,6 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 2136885879}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &2143293938
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2143293940}
-  - component: {fileID: 2143293939}
-  m_Layer: 0
-  m_Name: GameplaySettings
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &2143293939
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2143293938}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3370d0d4d6d4ef343b8a169e4900ef24, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KuuppaKartGameplaySettings
-  terrains: []
-  defaultSun: {fileID: 0}
-  themes:
-  - displayName: Default
-    root: {fileID: 0}
-    fogEnabled: 0
-    fogMode: 3
-    fogColor: {r: 0.55, g: 0.62, b: 0.68, a: 1}
-    fogDensity: 0.015
-    fogStartDistance: 0
-    fogEndDistance: 250
-    overrideLighting: 0
-    sun: {fileID: 0}
-    sunColor: {r: 1, g: 1, b: 1, a: 1}
-    daySunIntensity: 1
-    nightSunIntensity: 0.12
-    ambientSkyColor: {r: 0.45, g: 0.5, b: 0.58, a: 1}
-    ambientEquatorColor: {r: 0.25, g: 0.28, b: 0.32, a: 1}
-    ambientGroundColor: {r: 0.12, g: 0.12, b: 0.14, a: 1}
-    dayAmbientIntensity: 1
-    nightAmbientIntensity: 0.2
-  nightSunMultiplier: 0
-  nightAmbientMultiplier: 0
---- !u!4 &2143293940
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2143293938}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 558.12823, y: 303.55176, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -530420,4 +530354,3 @@ SceneRoots:
   - {fileID: 849546287}
   - {fileID: 850078509}
   - {fileID: 1414485426}
-  - {fileID: 2143293940}
