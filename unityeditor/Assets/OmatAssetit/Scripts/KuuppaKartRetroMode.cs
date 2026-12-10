@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public sealed class KuuppaKartRetroMode : MonoBehaviour
 {
     private const string ModeKey = "KuuppaKart_RetroMode";
+    private const float RetroCameraNearClip = 0.01f;
+    private const float RetroCanvasPlaneDistance = 0.1f;
     private static readonly int[] Heights = { 0, 64, 90, 120, 180, 240, 360, 480 };
     private static readonly string[] ModeNames =
     {
@@ -40,6 +42,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
     private RenderTexture renderTexture;
     private RenderTexture originalTargetTexture;
     private float originalCameraAspect;
+    private float originalCameraNearClip;
     private bool originalAllowMSAA;
     private int originalCullingMask;
     private bool originalCameraStateCaptured;
@@ -55,6 +58,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
     private int requestedWidth;
     private int requestedHeight;
     private int resolutionWaitFrames;
+
     public static int CurrentMode => Mathf.Clamp(PlayerPrefs.GetInt(ModeKey, 0), 0, Heights.Length - 1);
     public static string CurrentModeName => ModeNames[CurrentMode];
 
@@ -120,6 +124,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
                 CaptureSceneCanvases(gameCamera);
             }
         }
+
         EnsureRenderTexture();
     }
 
@@ -193,9 +198,11 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
         gameCamera = camera;
         originalTargetTexture = camera.targetTexture;
         originalCameraAspect = camera.aspect;
+        originalCameraNearClip = camera.nearClipPlane;
         originalAllowMSAA = camera.allowMSAA;
         originalCullingMask = camera.cullingMask;
         originalCameraStateCaptured = true;
+        camera.nearClipPlane = Mathf.Min(camera.nearClipPlane, RetroCameraNearClip);
         camera.allowMSAA = false;
         CaptureSceneCanvases(camera);
         EnsureOutputSystem();
@@ -239,6 +246,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
     private void ApplyCanvasCamera(Camera camera)
     {
         int uiLayerMask = 0;
+
         for (int i = 0; i < sceneCanvases.Count; i++)
         {
             CanvasState state = sceneCanvases[i];
@@ -248,7 +256,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
 
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = camera;
-            canvas.planeDistance = Mathf.Min(Mathf.Max(camera.nearClipPlane + 0.1f, 1f), camera.farClipPlane - 0.01f);
+            canvas.planeDistance = Mathf.Min(Mathf.Max(RetroCanvasPlaneDistance, camera.nearClipPlane + 0.02f), camera.farClipPlane - 0.01f);
             canvas.targetDisplay = camera.targetDisplay;
             uiLayerMask |= GetLayerMask(canvas.transform);
 
@@ -351,6 +359,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
+
         GameObject imageObject = new GameObject("Retro Image", typeof(RectTransform), typeof(RawImage));
         imageObject.transform.SetParent(canvasObject.transform, false);
         RectTransform rect = imageObject.GetComponent<RectTransform>();
@@ -378,7 +387,9 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
         }
 
         EnsureOutputSystem();
-        RenderTextureFormat format = gameCamera.allowHDR && SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.DefaultHDR) ? RenderTextureFormat.DefaultHDR : RenderTextureFormat.Default;
+        RenderTextureFormat format = gameCamera.allowHDR && SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.DefaultHDR)
+            ? RenderTextureFormat.DefaultHDR
+            : RenderTextureFormat.Default;
         RenderTexture next = new RenderTexture(requestedWidth, requestedHeight, 24, format)
         {
             name = "KuuppaKart Retro Fallback",
@@ -421,6 +432,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
                 gameCamera.targetTexture = originalTargetTexture;
 
             gameCamera.aspect = originalCameraAspect;
+            gameCamera.nearClipPlane = originalCameraNearClip;
             gameCamera.allowMSAA = originalAllowMSAA;
             gameCamera.cullingMask = originalCullingMask;
         }
