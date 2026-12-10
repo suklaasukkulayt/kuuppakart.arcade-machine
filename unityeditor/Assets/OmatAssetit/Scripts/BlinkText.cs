@@ -20,6 +20,12 @@ public class BlinkText : MonoBehaviour
         CancelInvoke(nameof(ToggleText));
     }
 
+    void Awake()
+    {
+        if (text != null)
+            text.raycastTarget = false;
+    }
+
     void ToggleText()
     {
         showing = !showing;
