@@ -48,6 +48,10 @@ public sealed class KuuppaKartGameplaySettingsMenu : MonoBehaviour
 
     private void Awake()
     {
+        if (GameManager.IsGameplayScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name) && GetComponent<KuuppaKartRetroMode>() == null)
+        {
+            gameObject.AddComponent<KuuppaKartRetroMode>();
+        }
         if (hudVisibility == null)
             hudVisibility = GetComponent<KuuppaKartHUDVisibility>();
         if (hudVisibility == null)

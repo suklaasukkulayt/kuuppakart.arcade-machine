@@ -1,9 +1,12 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 public sealed class KuuppaKartRetroMode : MonoBehaviour
 {
     private const string ModeKey = "KuuppaKart_RetroMode";
+    private const int OutputLayer = 30;
     private static readonly int[] Heights = { 0, 64, 90, 120, 180, 240, 360, 480 };
     private static readonly string[] ModeNames =
     {
@@ -17,23 +20,42 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
         "HI-RES (480p)"
     };
 
-    private Camera targetCamera;
-    private RenderTexture renderTexture;
+    private struct CanvasState
+    {
+        public Canvas canvas;
+        public RenderMode renderMode;
+        public Camera worldCamera;
+        public float planeDistance;
+        public int targetDisplay;
+    }
+
+    private readonly List<CanvasState> sceneCanvases = new List<CanvasState>();
+    private Camera gameCamera;
+    private Camera displayCamera;
     private Canvas outputCanvas;
     private RawImage outputImage;
+    private RenderTexture renderTexture;
     private RenderTexture originalTargetTexture;
-    private float originalAspect;
+    private float originalCameraAspect;
     private bool originalAllowMSAA;
-
-    public static int CurrentMode =>
-        Mathf.Clamp(PlayerPrefs.GetInt(ModeKey, 0), 0, Heights.Length - 1);
-
+    private bool originalCameraStateCaptured;
+    private bool sceneCanvasesCaptured;
+    private int originalScreenWidth;
+    private int originalScreenHeight;
+    private FullScreenMode originalFullscreenMode;
+    private float originalDisplayAspect = 16f / 9f;
+    private bool originalScreenCaptured;
+    private int appliedMode = -1;
+    private int requestedHeight;
+    private int renderWidth;
+    private int renderHeight;
+    private int resolutionWaitFrames;
+    public static int CurrentMode => Mathf.Clamp(PlayerPrefs.GetInt(ModeKey, 0), 0, Heights.Length - 1);
     public static string CurrentModeName => ModeNames[CurrentMode];
 
     public static void CycleMode()
     {
-        int next = (CurrentMode + 1) % ModeNames.Length;
-        PlayerPrefs.SetInt(ModeKey, next);
+        PlayerPrefs.SetInt(ModeKey, (CurrentMode + 1) % ModeNames.Length);
         PlayerPrefs.Save();
     }
 
@@ -41,43 +63,133 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
     {
         int mode = CurrentMode;
 
-        if (mode == 0)
+        if (mode != appliedMode)
         {
-            if (targetCamera != null)
-                RestoreCamera();
+            appliedMode = mode;
 
+            if (mode == 0)
+            {
+                DisableRetro();
+                return;
+            }
+
+            EnableRetro(mode);
+        }
+
+        if (mode == 0)
+            return;
+
+        if (gameCamera == null || !gameCamera.isActiveAndEnabled)
+        {
+            Camera found = FindGameplayCamera();
+            if (found != null && found != gameCamera)
+                AttachCamera(found);
+        }
+
+        if (gameCamera == null || !gameCamera.isActiveAndEnabled)
+            return;
+
+        if (resolutionWaitFrames > 0)
+        {
+            resolutionWaitFrames--;
+            if (resolutionWaitFrames == 0)
+                ResolveRenderSize();
+        }
+
+        EnsureRenderTexture();
+
+        if (renderTexture != null && gameCamera.targetTexture != renderTexture)
+            gameCamera.targetTexture = renderTexture;
+
+        if (renderTexture != null)
+            gameCamera.aspect = (float)renderTexture.width / renderTexture.height;
+    }
+
+    private void EnableRetro(int mode)
+    {
+        CaptureOriginalScreen();
+
+        requestedHeight = Heights[mode];
+        renderHeight = requestedHeight;
+        renderWidth = CalculateWidth(renderHeight, originalDisplayAspect);
+        FullScreenMode requestedFullscreenMode = originalFullscreenMode;
+
+        if (requestedFullscreenMode == FullScreenMode.ExclusiveFullScreen && Application.platform != RuntimePlatform.WindowsPlayer)
+            requestedFullscreenMode = FullScreenMode.FullScreenWindow;
+
+        int screenWidth = renderWidth;
+        int screenHeight = renderHeight;
+
+        if (requestedFullscreenMode == FullScreenMode.ExclusiveFullScreen)
+        {
+            Vector2Int supported = FindClosestSupportedResolution(screenWidth, screenHeight);
+            screenWidth = supported.x;
+            screenHeight = supported.y;
+        }
+
+        Screen.SetResolution(screenWidth, screenHeight, requestedFullscreenMode);
+        resolutionWaitFrames = 2;
+
+        Camera camera = FindGameplayCamera();
+        if (camera != null)
+            AttachCamera(camera);
+    }
+
+    private void CaptureOriginalScreen()
+    {
+        if (originalScreenCaptured)
+            return;
+
+        originalScreenWidth = Mathf.Max(1, Screen.width);
+        originalScreenHeight = Mathf.Max(1, Screen.height);
+        originalFullscreenMode = Screen.fullScreenMode;
+        originalDisplayAspect = (float)originalScreenWidth / originalScreenHeight;
+        originalScreenCaptured = true;
+    }
+
+    private void ResolveRenderSize()
+    {
+        if (Application.platform == RuntimePlatform.WebGLPlayer &&
+            (long)Screen.width * Screen.height < (long)originalScreenWidth * originalScreenHeight)
+        {
+            renderWidth = Mathf.Max(64, Screen.width & ~1);
+            renderHeight = Mathf.Max(64, Screen.height & ~1);
             return;
         }
 
-        Camera camera = targetCamera;
+        renderHeight = requestedHeight;
+        renderWidth = CalculateWidth(renderHeight, originalDisplayAspect);
+    }
 
-        if (camera == null || !camera.isActiveAndEnabled)
+    private static int CalculateWidth(int height, float aspect)
+    {
+        return Mathf.Max(64, Mathf.RoundToInt(height * aspect)) & ~1;
+    }
+
+    private static Vector2Int FindClosestSupportedResolution(int width, int height)
+    {
+        Resolution[] supported = Screen.resolutions;
+        if (supported == null || supported.Length == 0)
+            return new Vector2Int(width, height);
+
+        float aspect = (float)width / height;
+        Resolution best = supported[0];
+        float bestScore = float.PositiveInfinity;
+
+        for (int i = 0; i < supported.Length; i++)
         {
-            camera = FindGameplayCamera();
+            Resolution candidate = supported[i];
+            float candidateAspect = (float)candidate.width / Mathf.Max(1, candidate.height);
+            float score = Mathf.Abs(candidate.height - height) + Mathf.Abs(candidate.width - width) * 0.25f + Mathf.Abs(candidateAspect - aspect) * 10000f;
 
-            if (camera == null)
-                return;
-
-            if (targetCamera != camera)
-                AttachCamera(camera);
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = candidate;
+            }
         }
 
-        int height = Heights[mode];
-        float aspect = Screen.height > 0 ? (float)Screen.width / Screen.height : 16f / 9f;
-        int width = Mathf.Max(64, Mathf.RoundToInt(height * aspect));
-        width = (width + 1) & ~1;
-
-        if (renderTexture == null ||
-            renderTexture.width != width ||
-            renderTexture.height != height)
-        {
-            CreateRenderTexture(width, height);
-        }
-
-        if (targetCamera.targetTexture != renderTexture)
-            targetCamera.targetTexture = renderTexture;
-
-        targetCamera.aspect = (float)width / height;
+        return new Vector2Int(best.width, best.height);
     }
 
     private Camera FindGameplayCamera()
@@ -87,65 +199,136 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
         if (follow != null && follow.carCamera != null)
         {
             Camera camera = follow.carCamera.GetComponent<Camera>();
-
             if (camera != null && camera.isActiveAndEnabled)
                 return camera;
         }
 
-        return Camera.main;
+        Camera main = Camera.main;
+        return main != displayCamera && main != null && main.isActiveAndEnabled ? main : null;
     }
 
     private void AttachCamera(Camera camera)
     {
-        if (targetCamera != null)
-            RestoreCamera();
+        if (camera == null || gameCamera == camera)
+            return;
 
-        targetCamera = camera;
+        RestoreGameCamera();
+        gameCamera = camera;
         originalTargetTexture = camera.targetTexture;
-        originalAspect = camera.aspect;
+        originalCameraAspect = camera.aspect;
         originalAllowMSAA = camera.allowMSAA;
+        originalCameraStateCaptured = true;
         camera.allowMSAA = false;
+        CaptureSceneCanvases(camera);
+        ApplyCanvasCamera(camera);
+        EnsureOutputSystem();
     }
 
-    private void CreateRenderTexture(int width, int height)
+    private void CaptureSceneCanvases(Camera camera)
     {
-        RenderTextureFormat format = targetCamera.allowHDR && SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.DefaultHDR) ? RenderTextureFormat.DefaultHDR : RenderTextureFormat.Default;
-        RenderTexture next = new RenderTexture(width, height, 24, format)
+        if (sceneCanvasesCaptured)
+            return;
+
+        sceneCanvases.Clear();
+        Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+
+        for (int i = 0; i < canvases.Length; i++)
         {
-            name = "KuuppaKart Retro Render",
-            filterMode = FilterMode.Point,
-            wrapMode = TextureWrapMode.Clamp,
-            antiAliasing = 1,
-            useMipMap = false,
-            autoGenerateMips = false
-        };
+            Canvas canvas = canvases[i];
+            if (canvas == null || canvas.gameObject.scene.handle != gameObject.scene.handle || canvas.renderMode == RenderMode.WorldSpace)
+                continue;
 
-        next.Create();
+            sceneCanvases.Add(new CanvasState
+            {
+                canvas = canvas,
+                renderMode = canvas.renderMode,
+                worldCamera = canvas.worldCamera,
+                planeDistance = canvas.planeDistance,
+                targetDisplay = canvas.targetDisplay
+            });
+        }
 
-        if (outputCanvas == null)
-            CreateOutputCanvas();
+        sceneCanvasesCaptured = true;
+        ApplyCanvasCamera(camera);
+    }
 
-        RenderTexture previous = renderTexture;
-        renderTexture = next;
-        targetCamera.targetTexture = renderTexture;
-        outputImage.texture = renderTexture;
-
-        if (previous != null)
+    private void ApplyCanvasCamera(Camera camera)
+    {
+        for (int i = 0; i < sceneCanvases.Count; i++)
         {
-            previous.Release();
-            Destroy(previous);
+            Canvas canvas = sceneCanvases[i].canvas;
+            if (canvas == null)
+                continue;
+
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = camera;
+            canvas.planeDistance = 1f;
+            canvas.targetDisplay = camera.targetDisplay;
         }
     }
 
-    private void CreateOutputCanvas()
+    private void RestoreSceneCanvases()
     {
-        GameObject canvasObject = new GameObject("KuuppaKart Retro Output", typeof(RectTransform), typeof(Canvas));
+        for (int i = 0; i < sceneCanvases.Count; i++)
+        {
+            CanvasState state = sceneCanvases[i];
+            if (state.canvas == null)
+                continue;
+
+            state.canvas.renderMode = state.renderMode;
+            state.canvas.worldCamera = state.worldCamera;
+            state.canvas.planeDistance = state.planeDistance;
+            state.canvas.targetDisplay = state.targetDisplay;
+        }
+
+        sceneCanvases.Clear();
+        sceneCanvasesCaptured = false;
+    }
+
+    private void EnsureOutputSystem()
+    {
+        if (displayCamera == null)
+        {
+            GameObject cameraObject = new GameObject("KuuppaKart Retro Display Camera");
+            displayCamera = cameraObject.AddComponent<Camera>();
+            displayCamera.clearFlags = CameraClearFlags.SolidColor;
+            displayCamera.backgroundColor = Color.black;
+            displayCamera.cullingMask = 1 << OutputLayer;
+            displayCamera.depth = 1000f;
+            displayCamera.targetDisplay = 0;
+            displayCamera.orthographic = true;
+            displayCamera.nearClipPlane = 0.1f;
+            displayCamera.farClipPlane = 10f;
+            displayCamera.allowHDR = false;
+            displayCamera.allowMSAA = false;
+            UniversalAdditionalCameraData cameraData = displayCamera.GetComponent<UniversalAdditionalCameraData>();
+            if (cameraData == null)
+                cameraData = cameraObject.AddComponent<UniversalAdditionalCameraData>();
+            cameraData.renderType = CameraRenderType.Base;
+            cameraData.renderPostProcessing = false;
+            cameraData.renderShadows = false;
+            cameraData.antialiasing = AntialiasingMode.None;
+        }
+
+        if (outputCanvas != null)
+            return;
+
+        GameObject canvasObject = new GameObject("KuuppaKart Retro Output", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        SetLayerRecursively(canvasObject, OutputLayer);
         outputCanvas = canvasObject.GetComponent<Canvas>();
-        outputCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        outputCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+        outputCanvas.worldCamera = displayCamera;
+        outputCanvas.planeDistance = 1f;
         outputCanvas.overrideSorting = true;
-        outputCanvas.sortingOrder = short.MinValue;
+        outputCanvas.sortingOrder = short.MaxValue;
+        outputCanvas.targetDisplay = 0;
+        CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
         GameObject imageObject = new GameObject("Retro Image", typeof(RectTransform), typeof(RawImage));
         imageObject.transform.SetParent(canvasObject.transform, false);
+        SetLayerRecursively(imageObject, OutputLayer);
         RectTransform rect = imageObject.GetComponent<RectTransform>();
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
@@ -156,19 +339,73 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
         outputImage.color = Color.white;
     }
 
-    private void RestoreCamera()
+    private void EnsureRenderTexture()
     {
-        if (targetCamera != null)
-        {
-            if (targetCamera.targetTexture == renderTexture)
-                targetCamera.targetTexture = originalTargetTexture;
+        if (renderWidth <= 0 || renderHeight <= 0 || gameCamera == null)
+            return;
 
-            targetCamera.aspect = originalAspect;
-            targetCamera.allowMSAA = originalAllowMSAA;
+        if (renderTexture != null && renderTexture.width == renderWidth && renderTexture.height == renderHeight)
+            return;
+
+        EnsureOutputSystem();
+
+        RenderTextureFormat format = gameCamera.allowHDR && SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.DefaultHDR) ? RenderTextureFormat.DefaultHDR : RenderTextureFormat.Default;
+        RenderTexture next = new RenderTexture(renderWidth, renderHeight, 24, format)
+        {
+            name = "KuuppaKart Retro Render",
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp,
+            antiAliasing = 1,
+            useMipMap = false,
+            autoGenerateMips = false
+        };
+
+        if (!next.Create())
+        {
+            Destroy(next);
+            Debug.LogError("KuuppaKartRetroMode: RenderTexture creation failed.");
+            return;
         }
 
-        targetCamera = null;
+        RenderTexture previous = renderTexture;
+        renderTexture = next;
+        gameCamera.targetTexture = renderTexture;
+        outputImage.texture = renderTexture;
+
+        if (previous != null)
+        {
+            previous.Release();
+            Destroy(previous);
+        }
+    }
+
+    private static void SetLayerRecursively(GameObject root, int layer)
+    {
+        root.layer = layer;
+        foreach (Transform child in root.transform)
+            SetLayerRecursively(child.gameObject, layer);
+    }
+
+    private void RestoreGameCamera()
+    {
+        if (gameCamera != null && originalCameraStateCaptured)
+        {
+            if (gameCamera.targetTexture == renderTexture)
+                gameCamera.targetTexture = originalTargetTexture;
+
+            gameCamera.aspect = originalCameraAspect;
+            gameCamera.allowMSAA = originalAllowMSAA;
+        }
+
+        gameCamera = null;
         originalTargetTexture = null;
+        originalCameraStateCaptured = false;
+    }
+
+    private void DisableRetro()
+    {
+        RestoreGameCamera();
+        RestoreSceneCanvases();
 
         if (renderTexture != null)
         {
@@ -183,15 +420,30 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
             outputCanvas = null;
             outputImage = null;
         }
-    }
 
-    private void OnDestroy()
-    {
-        RestoreCamera();
+        if (displayCamera != null)
+        {
+            Destroy(displayCamera.gameObject);
+            displayCamera = null;
+        }
+        renderWidth = 0;
+        renderHeight = 0;
+        resolutionWaitFrames = 0;
+        if (originalScreenCaptured)
+        {
+            Screen.SetResolution(originalScreenWidth, originalScreenHeight, originalFullscreenMode);
+            originalScreenCaptured = false;
+        }
     }
 
     private void OnDisable()
     {
-        RestoreCamera();
+        DisableRetro();
+        appliedMode = -1;
+    }
+
+    private void OnDestroy()
+    {
+        DisableRetro();
     }
 }
