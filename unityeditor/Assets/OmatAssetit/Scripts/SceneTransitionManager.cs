@@ -36,6 +36,8 @@ public sealed class SceneTransitionManager : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
         CreateOverlay();
+        if (GetComponent<KuuppaKartRetroMode>() == null)
+            gameObject.AddComponent<KuuppaKartRetroMode>();
         SceneManager.sceneLoaded += HandleSceneLoaded;
     }
 

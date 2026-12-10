@@ -2,11 +2,13 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 public sealed class KuuppaKartRetroMode : MonoBehaviour
 {
     private const string ModeKey = "KuuppaKart_RetroMode";
-    private const int OutputLayer = 30;
+    private const int OutputLayer = 31;
+    private int sceneCanvasesSceneHandle = -1;
     private static readonly int[] Heights = { 0, 64, 90, 120, 180, 240, 360, 480 };
     private static readonly string[] ModeNames =
     {
@@ -103,6 +105,20 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
 
         if (renderTexture != null)
             gameCamera.aspect = (float)renderTexture.width / renderTexture.height;
+
+        int activeSceneHandle = SceneManager.GetActiveScene().handle;
+        if (sceneCanvasesCaptured && activeSceneHandle != sceneCanvasesSceneHandle)
+        {
+            Camera found = FindGameplayCamera();
+
+            if (found != null && found != gameCamera)
+                AttachCamera(found);
+            else
+            {
+                RestoreSceneCanvases();
+                CaptureSceneCanvases(gameCamera);
+            }
+        }
     }
 
     private void EnableRetro(int mode)
@@ -213,6 +229,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
             return;
 
         RestoreGameCamera();
+        RestoreSceneCanvases();
         gameCamera = camera;
         originalTargetTexture = camera.targetTexture;
         originalCameraAspect = camera.aspect;
@@ -220,7 +237,6 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
         originalCameraStateCaptured = true;
         camera.allowMSAA = false;
         CaptureSceneCanvases(camera);
-        ApplyCanvasCamera(camera);
         EnsureOutputSystem();
     }
 
@@ -230,12 +246,13 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
             return;
 
         sceneCanvases.Clear();
+        int activeSceneHandle = SceneManager.GetActiveScene().handle;
         Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 
         for (int i = 0; i < canvases.Length; i++)
         {
             Canvas canvas = canvases[i];
-            if (canvas == null || canvas.gameObject.scene.handle != gameObject.scene.handle || canvas.renderMode == RenderMode.WorldSpace)
+            if (canvas == null || canvas.gameObject.scene.handle != activeSceneHandle || canvas.renderMode == RenderMode.WorldSpace)
                 continue;
 
             sceneCanvases.Add(new CanvasState
@@ -248,6 +265,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
             });
         }
 
+        sceneCanvasesSceneHandle = activeSceneHandle;
         sceneCanvasesCaptured = true;
         ApplyCanvasCamera(camera);
     }
@@ -262,7 +280,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
 
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = camera;
-            canvas.planeDistance = 1f;
+            canvas.planeDistance = camera.nearClipPlane + 0.01f;
             canvas.targetDisplay = camera.targetDisplay;
         }
     }
@@ -283,6 +301,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
 
         sceneCanvases.Clear();
         sceneCanvasesCaptured = false;
+        sceneCanvasesSceneHandle = -1;
     }
 
     private void EnsureOutputSystem()
@@ -308,6 +327,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
             cameraData.renderPostProcessing = false;
             cameraData.renderShadows = false;
             cameraData.antialiasing = AntialiasingMode.None;
+            cameraObject.transform.SetParent(transform, false);
         }
 
         if (outputCanvas != null)
@@ -337,6 +357,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
         outputImage = imageObject.GetComponent<RawImage>();
         outputImage.raycastTarget = false;
         outputImage.color = Color.white;
+        canvasObject.transform.SetParent(transform, false);
     }
 
     private void EnsureRenderTexture()
