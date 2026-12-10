@@ -14,7 +14,9 @@ public sealed class KuuppaKartGameplaySettingsMenu : MonoBehaviour
         LookBackAnimation,
         ChangeSeason,
         Freecam,
-        Back
+        Back,
+        HideHud,
+        RetroMode
     }
 
     [Serializable]
@@ -33,6 +35,7 @@ public sealed class KuuppaKartGameplaySettingsMenu : MonoBehaviour
     [SerializeField] private KuuppaKartPauseMenu pauseMenu;
     [SerializeField] private Color selectedBackgroundColor = new Color(0.05f, 0.42f, 0.61f, 1f);
     [SerializeField] private Color selectedTextColor = new Color(1f, 0.86f, 0.25f, 1f);
+    [SerializeField] private KuuppaKartHUDVisibility hudVisibility;
 
     private readonly Dictionary<Graphic, Color> originalGraphicColors = new Dictionary<Graphic, Color>();
     private readonly Dictionary<TMP_Text, Color> originalTextColors = new Dictionary<TMP_Text, Color>();
@@ -45,6 +48,10 @@ public sealed class KuuppaKartGameplaySettingsMenu : MonoBehaviour
 
     private void Awake()
     {
+        if (hudVisibility == null)
+            hudVisibility = GetComponent<KuuppaKartHUDVisibility>();
+        if (hudVisibility == null)
+            hudVisibility = FindFirstObjectByType<KuuppaKartHUDVisibility>();
         controls = KuuppaKartControls.EnsureInstance();
         if (settings == null)
             settings = GetComponent<KuuppaKartGameplaySettings>();
@@ -189,6 +196,13 @@ public sealed class KuuppaKartGameplaySettingsMenu : MonoBehaviour
             case EntryAction.Freecam:
                 settings.ToggleFreecam();
                 break;
+            case EntryAction.HideHud:
+                if (hudVisibility != null)
+                    hudVisibility.ToggleHud();
+                break;
+            case EntryAction.RetroMode:
+                KuuppaKartRetroMode.CycleMode();
+                break;
             case EntryAction.Back:
                 ReturnToPauseMenu();
                 return;
@@ -230,6 +244,12 @@ public sealed class KuuppaKartGameplaySettingsMenu : MonoBehaviour
                     break;
                 case EntryAction.Freecam:
                     entry.value.text = settings.FreecamEnabled ? "ON" : "OFF";
+                    break;
+                case EntryAction.HideHud:
+                    entry.value.text = hudVisibility != null ? (hudVisibility.IsHudHidden ? "ON" : "OFF") : "GAME ONLY";
+                    break;
+                case EntryAction.RetroMode:
+                    entry.value.text = KuuppaKartRetroMode.CurrentModeName;
                     break;
                 case EntryAction.ChangeSeason:
                     entry.value.text = settings.CurrentThemeName;

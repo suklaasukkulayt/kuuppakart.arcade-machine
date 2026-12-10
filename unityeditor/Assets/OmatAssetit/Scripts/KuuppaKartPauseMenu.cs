@@ -67,6 +67,7 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
     [SerializeField] private ControlsEntry[] controlsEntries;
     [SerializeField] private KuuppaKartGameplaySettingsMenu gameplaySettingsMenu;
     [SerializeField] private GameObject startScreenButtonsRoot;
+    [SerializeField] private KuuppaKartHUDVisibility hudVisibility;
 
     [Header("Selection colors")]
     [SerializeField] private Color selectedBackgroundColor = new Color(0.05f, 0.42f, 0.61f, 1f);
@@ -111,6 +112,10 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
 
     private void Awake()
     {
+        if (hudVisibility == null)
+            hudVisibility = GetComponent<KuuppaKartHUDVisibility>();
+        if (hudVisibility == null)
+            hudVisibility = FindFirstObjectByType<KuuppaKartHUDVisibility>();
         if (menuRoot == null || mainPanel == null || settingsPanel == null)
         {
             Debug.LogError("KuuppaKartPauseMenu: Menu Root, Main Panel and Settings Panel must be assigned.");
@@ -231,6 +236,11 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
 
         if (controls.PausePressed)
         {
+            if (gameplayScene && !menuOpen && hudVisibility != null && hudVisibility.IsHudHidden)
+            {
+                hudVisibility.ShowHud();
+                return;
+            }
             GameplayFreecam freecam = FindFirstObjectByType<GameplayFreecam>();
 
             if (freecam != null && freecam.IsActive)
