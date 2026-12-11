@@ -32,6 +32,9 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
         public CanvasScaler scaler;
         public CanvasScaler.ScaleMode scalerMode;
         public float scalerFactor;
+        public GraphicRaycaster originalRaycaster;
+        public bool originalRaycasterEnabled;
+        public KuuppaKartRetroGraphicRaycaster retroRaycaster;
     }
 
     private readonly List<CanvasState> sceneCanvases = new List<CanvasState>();
@@ -58,7 +61,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
     private int requestedWidth;
     private int requestedHeight;
     private int resolutionWaitFrames;
-
+    private static KuuppaKartRetroMode activeInstance;
     public static int CurrentMode => Mathf.Clamp(PlayerPrefs.GetInt(ModeKey, 0), 0, Heights.Length - 1);
     public static string CurrentModeName => ModeNames[CurrentMode];
 
@@ -126,6 +129,17 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
         }
 
         EnsureRenderTexture();
+    }
+
+    private void OnEnable() => activeInstance = this;
+    public static Vector2 MapPointerPosition(Vector2 position, Camera eventCamera)
+    {
+        var instance = activeInstance;
+        if (instance == null || !instance.useRenderTextureFallback ||
+            instance.renderTexture == null || eventCamera != instance.gameCamera)
+            return position;
+
+        return new Vector2(position.x * instance.renderTexture.width / Mathf.Max(1, Screen.width), position.y * instance.renderTexture.height / Mathf.Max(1, Screen.height));
     }
 
     private void EnableRetro(int mode)
@@ -258,6 +272,25 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
             canvas.worldCamera = camera;
             canvas.planeDistance = Mathf.Min(Mathf.Max(RetroCanvasPlaneDistance, camera.nearClipPlane + 0.02f), camera.farClipPlane - 0.01f);
             canvas.targetDisplay = camera.targetDisplay;
+            GraphicRaycaster original = canvas.GetComponent<GraphicRaycaster>();
+            if (original is KuuppaKartRetroGraphicRaycaster) original = null;
+            state.originalRaycaster = original;
+            state.originalRaycasterEnabled = original != null && original.enabled;
+            state.retroRaycaster = canvas.GetComponent<KuuppaKartRetroGraphicRaycaster>();
+
+            if (state.retroRaycaster == null)
+            {
+                state.retroRaycaster = canvas.gameObject.AddComponent<KuuppaKartRetroGraphicRaycaster>();
+                if (original != null)
+                {
+                    state.retroRaycaster.ignoreReversedGraphics = original.ignoreReversedGraphics;
+                    state.retroRaycaster.blockingObjects = original.blockingObjects;
+                    state.retroRaycaster.blockingMask = original.blockingMask;
+                }
+            }
+
+            if (original != null) original.enabled = false;
+            state.retroRaycaster.enabled = original == null || state.originalRaycasterEnabled;
             uiLayerMask |= GetLayerMask(canvas.transform);
 
             if (state.scaler != null)
@@ -266,6 +299,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
                 state.scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
                 state.scaler.scaleFactor = scale;
             }
+            sceneCanvases[i] = state;
         }
 
         camera.cullingMask |= uiLayerMask;
@@ -310,6 +344,9 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
             state.canvas.worldCamera = state.worldCamera;
             state.canvas.planeDistance = state.planeDistance;
             state.canvas.targetDisplay = state.targetDisplay;
+            if (state.retroRaycaster != null) state.retroRaycaster.enabled = false;
+            if (state.originalRaycaster != null)
+                state.originalRaycaster.enabled = state.originalRaycasterEnabled;
 
             if (state.scaler != null)
             {
@@ -487,6 +524,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
     {
         DisableRetro(true);
         appliedMode = -1;
+        if (activeInstance == this) activeInstance = null;
     }
 
     private void OnDestroy()

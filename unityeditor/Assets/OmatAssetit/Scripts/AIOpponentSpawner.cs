@@ -186,14 +186,15 @@ public class AIOpponentSpawner : MonoBehaviour
 
             string id = car.StableId ?? string.Empty;
             string displayName = car.displayName ?? string.Empty;
+            bool isBicycle = string.Equals(id, "bicycle", StringComparison.OrdinalIgnoreCase);
             bool isAirplane = id.IndexOf("airplane", StringComparison.OrdinalIgnoreCase) >= 0 || id.IndexOf("air plane", StringComparison.OrdinalIgnoreCase) >= 0 || displayName.IndexOf("airplane", StringComparison.OrdinalIgnoreCase) >= 0 || displayName.IndexOf("air plane", StringComparison.OrdinalIgnoreCase) >= 0;
-            if (!isAirplane)
+            if (!isAirplane && !isBicycle)
                 available.Add(car);
         }
 
         if (available.Count == 0)
         {
-            Debug.LogError("AIOpponentSpawner: No AI-eligible cars found. Airplane is excluded from AI selection.", this);
+            Debug.LogError("AIOpponentSpawner: No cars for AI found? idk how this is even possible :D ", this);
             return null;
         }
 

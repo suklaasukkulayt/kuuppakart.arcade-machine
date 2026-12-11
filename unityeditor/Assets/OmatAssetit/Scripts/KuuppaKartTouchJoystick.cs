@@ -47,11 +47,8 @@ public class KuuppaKartTouchJoystick : MonoBehaviour,
         if (controls == null)
             controls = KuuppaKartControls.EnsureInstance();
 
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            joystickArea,
-            eventData.position,
-            eventData.pressEventCamera,
-            out Vector2 localPoint))
+        Vector2 pointer = KuuppaKartRetroMode.MapPointerPosition(eventData.position, eventData.pressEventCamera);
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(joystickArea, pointer, eventData.pressEventCamera, out Vector2 localPoint))
             return;
 
         Rect rect = joystickArea.rect;
