@@ -55,7 +55,7 @@ public class GameManager : MonoBehaviour
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (IsGameplayScene(scene.name))
+        if (IsGameplayScene(scene.name) || scene.name == "StartScreen")
             Phase = RacePhase.Countdown;
     }
 }

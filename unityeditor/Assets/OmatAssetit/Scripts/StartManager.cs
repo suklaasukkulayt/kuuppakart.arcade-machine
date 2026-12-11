@@ -2,6 +2,8 @@ using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using System.Collections;
+using UnityEngine.EventSystems;
 
 public class StartMenuManager : MonoBehaviour
 {
@@ -29,6 +31,53 @@ public class StartMenuManager : MonoBehaviour
     private void OnEnable()
     {
         startRequested = false;
+    }
+
+    private IEnumerator Start()
+    {
+        if (SceneManager.GetActiveScene().name != "StartScreen")
+            yield break;
+
+        Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        if (controls == null)
+            controls = KuuppaKartControls.EnsureInstance();
+
+        if (controls != null)
+            controls.ResetTransientInputState();
+
+        yield return null;
+
+        EventSystem[] systems = FindObjectsByType<EventSystem>(
+            FindObjectsInactive.Include,
+            FindObjectsSortMode.None
+        );
+
+        for (int i = 0; i < systems.Length; i++)
+        {
+            EventSystem system = systems[i];
+
+            if (system == null || system.gameObject.scene != gameObject.scene)
+                continue;
+
+            BaseInputModule inputModule = system.GetComponent<BaseInputModule>();
+
+            system.enabled = false;
+
+            if (inputModule != null)
+                inputModule.enabled = false;
+
+            if (inputModule != null)
+                inputModule.enabled = true;
+
+            system.enabled = true;
+            system.sendNavigationEvents = true;
+            system.SetSelectedGameObject(null);
+        }
+
+        Canvas.ForceUpdateCanvases();
     }
 
     private void Update()

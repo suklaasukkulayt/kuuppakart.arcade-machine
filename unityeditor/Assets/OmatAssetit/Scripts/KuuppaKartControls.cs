@@ -56,6 +56,7 @@ public sealed class KuuppaKartControls : MonoBehaviour
     private Vector2 onScreenJoystick;
     private bool freecamMode;
     private readonly Dictionary<GameObject, bool> freecamUiOriginalStates = new Dictionary<GameObject, bool>();
+    private bool suppressRebindCompletion;
 
     private void Awake()
     {
@@ -356,9 +357,7 @@ public sealed class KuuppaKartControls : MonoBehaviour
 
         KuuppaKartControlProfile sourceProfile = Profile == KuuppaKartControlProfile.Arcade ? KuuppaKartControlProfile.Arcade : KuuppaKartControlProfile.Normal;
         string[] paths = controller ? GetControllerPaths(action) : GetKeyboardPaths(action, sourceProfile);
-        return paths.Length > 0
-            ? InputControlPath.ToHumanReadableString(paths[0], InputControlPath.HumanReadableStringOptions.OmitDevice)
-            : "Not set";
+        return paths.Length > 0 ? InputControlPath.ToHumanReadableString(paths[0], InputControlPath.HumanReadableStringOptions.OmitDevice) : "Not set";
     }
 
     public void BeginRebind(KuuppaKartAction action, bool controller, Action completed = null)
@@ -387,16 +386,40 @@ public sealed class KuuppaKartControls : MonoBehaviour
                     PlayerPrefs.Save();
                 }
                 BuildActions();
-                completed?.Invoke();
+                if (!suppressRebindCompletion)
+                    completed?.Invoke();
             })
             .OnCancel(operation =>
             {
                 operation.Dispose();
                 activeRebinding = null;
                 BuildActions();
-                completed?.Invoke();
+                if (!suppressRebindCompletion)
+                    completed?.Invoke();
             });
         activeRebinding.Start();
+    }
+
+    public void ResetTransientInputState()
+    {
+        suppressRebindCompletion = true;
+
+        try
+        {
+            CancelRebind();
+        }
+        finally
+        {
+            suppressRebindCompletion = false;
+        }
+
+        onScreenHeld.Clear();
+        onScreenPressedFrame.Clear();
+        onScreenJoystick = Vector2.zero;
+        freecamMode = false;
+        freecamUiOriginalStates.Clear();
+
+        BuildActions();
     }
 
     public void CancelRebind()

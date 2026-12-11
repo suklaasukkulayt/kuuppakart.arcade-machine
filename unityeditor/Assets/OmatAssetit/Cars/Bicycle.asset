@@ -18,7 +18,7 @@ MonoBehaviour:
   visualPrefab: {fileID: 6669599918551377397, guid: 1539865e7e6633d48ae273348fe7f433,
     type: 3}
   visualLocalPosition: {x: 0, y: 0, z: 0}
-  visualLocalEulerAngles: {x: 0, y: 0, z: 0}
+  visualLocalEulerAngles: {x: 0, y: 90, z: 0}
   visualLocalScale: {x: 1, y: 1, z: 1}
   scale: 0.8
   applyStatsToPlayer: 1
@@ -30,7 +30,7 @@ MonoBehaviour:
   boostCooldown: 1000
   turnSpeed: 70
   brakePower: 2
-  driftMinSpeed: 1.5
+  driftMinSpeed: 120
   driftTurnThreshold: 0.05
   driftYawMultiplier: 1.89
   driftLateralAcceleration: 0

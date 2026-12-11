@@ -419,7 +419,9 @@ public class Player : MonoBehaviour
             Vector3 towardPlayer = rb.worldCenterOfMass - candidate.point;
             if (Vector3.Dot(candidateAway, towardPlayer) < 0f)
                 candidateAway = -candidateAway;
-            if (candidateAway.y >= walkableNormalY || ContactHeightAboveFloor(candidate.point) < minimumContactHeight)
+            if (IsDriveableTerrainNormal(collision.collider, candidateAway) ||
+                candidateAway.y >= walkableNormalY ||
+                ContactHeightAboveFloor(candidate.point) < minimumContactHeight)
                 continue;
 
             Vector3 candidateAwayFlat = new Vector3(candidateAway.x, 0f, candidateAway.z);
@@ -515,7 +517,6 @@ public class Player : MonoBehaviour
             return;
 
         float walkableNormalY = Mathf.Min(groundNormalY, Mathf.Cos(EffectiveMaxSlopeAngle * Mathf.Deg2Rad)) - 0.05f;
-        bool isTerrain = collision.collider is TerrainCollider;
         for (int i = 0; i < collision.contactCount; i++)
         {
             ContactPoint contact = collision.GetContact(i);
@@ -524,9 +525,7 @@ public class Player : MonoBehaviour
             Vector3 normal = contact.normal;
             if (Vector3.Dot(normal, rb.worldCenterOfMass - contact.point) < 0f)
                 normal = -normal;
-            if (normal.y >= walkableNormalY)
-                continue;
-            if (isTerrain && normal.y > 0.15f)
+            if (normal.y >= walkableNormalY || IsDriveableTerrainNormal(collision.collider, normal))
                 continue;
 
             lastBlockerContactTime = Time.time;
@@ -562,7 +561,7 @@ public class Player : MonoBehaviour
             Vector3 normal = contact.normal;
             if (Vector3.Dot(normal, rb.worldCenterOfMass - contact.point) < 0f)
                 normal = -normal;
-            if (normal.y >= walkableNormalY)
+            if (IsDriveableTerrainNormal(collision.collider, normal) || normal.y >= walkableNormalY)
                 continue;
 
             Vector3 flatNormal = new Vector3(normal.x, 0f, normal.z);
@@ -683,6 +682,11 @@ public class Player : MonoBehaviour
         return true;
     }
 
+    private static bool IsDriveableTerrainNormal(Collider collider, Vector3 normal)
+    {
+        return collider is TerrainCollider && normal.y > 0.15f;
+    }
+
     private bool ConfirmWallAhead(Vector3 away)
     {
         if (groundCollider == null)
@@ -704,7 +708,7 @@ public class Player : MonoBehaviour
                 Vector3 origin = new Vector3(center.x, y, center.z) + side * (i * 0.4f) + away * 0.5f;
                 if (!CastSolid(origin, toward, reach + 0.5f, out RaycastHit hit))
                     continue;
-                if (hit.normal.y >= walkableNormalY)
+                if (IsDriveableTerrainNormal(hit.collider, hit.normal) || hit.normal.y >= walkableNormalY)
                     continue;
                 Vector3 flatNormal = new Vector3(hit.normal.x, 0f, hit.normal.z);
                 if (flatNormal.sqrMagnitude < 0.01f)
