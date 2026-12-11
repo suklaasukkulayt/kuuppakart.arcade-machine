@@ -103,6 +103,9 @@ public class AICar : MonoBehaviour
     [Range(0f, 1f)] public float spinImpactFactor = 0.12f;
 
     private static readonly List<AICar> activeCars = new List<AICar>();
+    private static Transform[] cachedCheckpointTargets;
+    private static int cachedCheckpointSceneHandle = -1;
+    private PelaajanKierrosTarkastus checkpointValidator;
     private readonly RaycastHit[] probeHits = new RaycastHit[8];
     private Rigidbody rb;
     private Collider bodyCollider;
@@ -195,6 +198,7 @@ public class AICar : MonoBehaviour
         if (bodyCollider == null)
             bodyCollider = GetComponent<Collider>();
         AssignPersonalLane();
+        CacheCheckpointTargets();
         laneNoiseSeed = Random.Range(0f, 1000f);
         currentLaneOffset = personalLaneOffset;
 
@@ -267,6 +271,57 @@ public class AICar : MonoBehaviour
         int count = activeCars.Count;
         int index = activeCars.IndexOf(this);
         personalLaneOffset = count <= 1 || index < 0 ? 0f : Mathf.Lerp(-maxLaneOffset, maxLaneOffset, index / (float)(count - 1));
+    }
+
+    private void CacheCheckpointTargets()
+    {
+        checkpointValidator = GetComponent<PelaajanKierrosTarkastus>();
+        int sceneHandle = gameObject.scene.handle;
+
+        if (cachedCheckpointSceneHandle == sceneHandle && cachedCheckpointTargets != null)
+            return;
+
+        CheckpointTarkistus[] checkpoints = FindObjectsByType<CheckpointTarkistus>(FindObjectsSortMode.None);
+        int count = 0;
+
+        for (int i = 0; i < checkpoints.Length; i++)
+            if (checkpoints[i] != null && checkpoints[i].gameObject.scene.handle == sceneHandle)
+                count = Mathf.Max(count, checkpoints[i].orderIndex + 1);
+
+        cachedCheckpointTargets = new Transform[count];
+
+        for (int i = 0; i < checkpoints.Length; i++)
+        {
+            CheckpointTarkistus checkpoint = checkpoints[i];
+
+            if (checkpoint == null || checkpoint.gameObject.scene.handle != sceneHandle)
+                continue;
+
+            int index = checkpoint.orderIndex;
+
+            if (index >= 0 && index < count && cachedCheckpointTargets[index] == null)
+                cachedCheckpointTargets[index] = checkpoint.transform;
+        }
+        cachedCheckpointSceneHandle = sceneHandle;
+    }
+
+    private bool TryGetCheckpointReturnTarget(out Vector3 target)
+    {
+        target = Vector3.zero;
+
+        if (checkpointValidator == null || !checkpointValidator.HasOutOfOrderCheckpoints)
+            return false;
+
+        int index = checkpointValidator.SequentialCheckpointCount;
+
+        if (cachedCheckpointTargets == null ||
+            index < 0 ||
+            index >= cachedCheckpointTargets.Length ||
+            cachedCheckpointTargets[index] == null)
+            return false;
+
+        target = cachedCheckpointTargets[index].position;
+        return true;
     }
 
     public bool ReceivePlayerImpact(Rigidbody sourceBody, Vector3 direction, float impactSpeed)
@@ -421,17 +476,21 @@ public class AICar : MonoBehaviour
             return;
 
         EnsurePathRotation();
-        AdvanceWaypointIfNeeded();
-        if (!TryGetWaypointPosition(currentWaypointIndex, out _))
-            return;
 
+        bool returningToCheckpoint = TryGetCheckpointReturnTarget(out Vector3 checkpointTarget);
+        if (!returningToCheckpoint)
+        {
+            AdvanceWaypointIfNeeded();
+            if (!TryGetWaypointPosition(currentWaypointIndex, out _))
+                return;
+        }
         UpdateEnvironmentProbes(dt);
 
         float desiredLaneOffset = GetDesiredLaneOffset() * (1f - Mathf.Abs(edgeBias));
         currentLaneOffset = Mathf.MoveTowards(currentLaneOffset, desiredLaneOffset, laneChangeSpeed * dt);
         float lookAhead = Mathf.Clamp(minLookAheadDistance + currentSpeed * lookAheadPerSpeed, minLookAheadDistance, 8f);
-        Vector3 target = GetLookAheadPoint(lookAhead);
-        Vector3 farTarget = GetLookAheadPoint(lookAhead * 2.2f + 2f);
+        Vector3 target = returningToCheckpoint ? checkpointTarget : GetLookAheadPoint(lookAhead);
+        Vector3 farTarget = returningToCheckpoint ? target : GetLookAheadPoint(lookAhead * 2.2f + 2f);
 
         Vector3 forward = pathRotation * Vector3.forward;
         forward.y = 0f;
@@ -439,7 +498,8 @@ public class AICar : MonoBehaviour
             forward = transform.forward;
         forward.Normalize();
         Vector3 pathRight = Vector3.Cross(Vector3.up, forward);
-        target += pathRight * (edgeBias * edgePushDistance);
+        if (!returningToCheckpoint)
+            target += pathRight * (edgeBias * edgePushDistance);
 
         Vector3 direction = target - rb.position;
         direction.y = 0f;
@@ -513,8 +573,15 @@ public class AICar : MonoBehaviour
             turnResponse *= driftYawMultiplier;
         float turnBlend = 1f - Mathf.Exp(-turnResponse * dt);
         pathRotation = Quaternion.Slerp(pathRotation, targetRotation, turnBlend);
-        if (UpdateCirclingGuard())
+        if (returningToCheckpoint)
+        {
+            yawSinceProgress = 0f;
+            lastPathYaw = pathRotation.eulerAngles.y;
+        }
+        else if (UpdateCirclingGuard())
+        {
             return;
+        }
 
         float targetDriftAngle = IsDrifting ? turnSign * Mathf.Min(driftBodyAngle, demand * 0.55f) : 0f;
         driftAngle = Mathf.MoveTowards(driftAngle, targetDriftAngle, driftBodyYawSpeed * dt);

@@ -57,6 +57,23 @@ public class PelaajanKierrosTarkastus : MonoBehaviour
         }
     }
 
+    public bool HasOutOfOrderCheckpoints
+    {
+        get
+        {
+            if (visited == null)
+                return false;
+
+            int expected = SequentialCheckpointCount;
+
+            for (int i = expected + 1; i < visited.Length; i++)
+                if (visited[i])
+                    return true;
+
+            return false;
+        }
+    }
+
     private void Awake()
     {
         CarIdentify identity = GetComponentInParent<CarIdentify>();
