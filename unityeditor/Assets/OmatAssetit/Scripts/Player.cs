@@ -684,7 +684,7 @@ public class Player : MonoBehaviour
 
     private static bool IsDriveableTerrainNormal(Collider collider, Vector3 normal)
     {
-        return collider is TerrainCollider && normal.y > 0.15f;
+        return collider is TerrainCollider;
     }
 
     private bool ConfirmWallAhead(Vector3 away)

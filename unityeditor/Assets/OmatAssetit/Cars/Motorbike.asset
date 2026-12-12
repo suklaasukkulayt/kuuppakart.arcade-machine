@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ca2103f79c001d4ba18b4ac4855ff56, type: 3}
+  m_Name: Motorbike
+  m_EditorClassIdentifier: Assembly-CSharp::CarDefinition
+  id: motorbike
+  displayName: Motorbike
+  description: Bike with a motor I guess
+  visualPrefab: {fileID: 4129341591930934590, guid: be8602268c2904543b8e6f053d25af61,
+    type: 3}
+  visualLocalPosition: {x: 0, y: 0, z: 0}
+  visualLocalEulerAngles: {x: 0, y: 0, z: 0}
+  visualLocalScale: {x: 1, y: 1, z: 1}
+  scale: 0.7
+  applyStatsToPlayer: 1
+  topSpeed: 11
+  acceleration: 10
+  boostMaxSpeed: 18
+  boostAcceleration: 14
+  boostDuration: 1.5
+  boostCooldown: 7.1
+  turnSpeed: 350
+  brakePower: 14
+  driftMinSpeed: 8
+  driftTurnThreshold: 0.05
+  driftYawMultiplier: 1.88
+  driftLateralAcceleration: 32
+  driftLateralSpeed: 9.37
+  driftRecoveryGrip: 5
+  driftBodyAngle: 35
+  driftBodyYawSpeed: 155.1
+  rigidbodyMass: 400
+  overrideMinimapColor: 0
+  minimapColor: {r: 0.25, g: 0.47489804, b: 1, a: 1}
