@@ -16,6 +16,7 @@ public class AIOpponentSpawner : MonoBehaviour
     [SerializeField] private Collider allowedSpawnArea;
     [SerializeField, Min(0.5f)] private float minimumSpawnDistance = 2.6f;
     [SerializeField, Min(0f)] private float minimumPlayerSpawnDistance = 3f;
+    [SerializeField, Min(0f)] private float motorbikeSpawnClearance = 0.45f;
     [SerializeField, Min(1)] private int maxSpawnCount = 12;
 
     [Header("Fallback")]
@@ -53,7 +54,20 @@ public class AIOpponentSpawner : MonoBehaviour
         int minimum = DifficultyManager.Instance != null && DifficultyManager.Instance.SelectedDifficulty == Difficulty.Hard ? 2 : 1;
         requested = Mathf.Clamp(requested, minimum, maxSpawnCount);
 
-        List<Transform> validPoints = ValidateSpawnPoints(requested);
+        List<CarDefinition> selectedCars = new List<CarDefinition>(requested);
+        List<float> selectedCarRadii = new List<float>(requested);
+
+        for (int i = 0; i < requested; i++)
+        {
+            CarDefinition selectedCar = GetRandomCar();
+            if (selectedCar == null)
+                return;
+
+            selectedCars.Add(selectedCar);
+            selectedCarRadii.Add(GetHorizontalSpawnRadius(selectedCar));
+        }
+
+        List<Transform> validPoints = ValidateSpawnPoints(requested, selectedCars, selectedCarRadii);
         if (validPoints.Count == 0)
         {
             Debug.LogError("AIOpponentSpawner: No valid spawn points. Check the positions and minimum spacing.", this);
@@ -115,9 +129,7 @@ public class AIOpponentSpawner : MonoBehaviour
             identity.kind = CarKind.AI;
             identity.displayName = "AI";
 
-            CarDefinition selectedCar = GetRandomCar();
-            if (selectedCar == null)
-                continue;
+            CarDefinition selectedCar = selectedCars[i];
             bool basic = selectedCar.StableId == "basic";
             int colorIndex = basic ? CarColorUtility.RandomIndex() : 0;
             Color color = basic ? CarColorUtility.Colors[colorIndex] : CarColorUtility.GetBodyColor(selectedCar.visualPrefab, Color.white);
@@ -131,7 +143,7 @@ public class AIOpponentSpawner : MonoBehaviour
         }
     }
 
-    private List<Transform> ValidateSpawnPoints(int requested)
+    private List<Transform> ValidateSpawnPoints(int requested, List<CarDefinition> selectedCars, List<float> selectedCarRadii)
     {
         List<Transform> valid = new List<Transform>();
         Player[] players = FindObjectsByType<Player>(FindObjectsSortMode.None);
@@ -159,11 +171,23 @@ public class AIOpponentSpawner : MonoBehaviour
             if (!clearOfPlayer)
                 continue;
             bool separated = true;
+            int candidateIndex = valid.Count;
             for (int j = 0; j < valid.Count; j++)
             {
                 Vector3 delta = point.position - valid[j].position;
                 delta.y = 0f;
-                if (delta.magnitude < minimumSpawnDistance)
+
+                float requiredDistance = minimumSpawnDistance;
+
+                if (IsMotorbike(selectedCars[candidateIndex]) || IsMotorbike(selectedCars[j]))
+                {
+                    requiredDistance = Mathf.Max(
+                        requiredDistance,
+                        selectedCarRadii[candidateIndex] + selectedCarRadii[j] + motorbikeSpawnClearance
+                    );
+                }
+
+                if (delta.sqrMagnitude < requiredDistance * requiredDistance)
                 {
                     separated = false;
                     break;
@@ -175,6 +199,46 @@ public class AIOpponentSpawner : MonoBehaviour
         return valid;
     }
 
+    private static bool IsMotorbike(CarDefinition car)
+    {
+        if (car == null)
+            return false;
+
+        string id = car.StableId ?? string.Empty;
+        string name = car.displayName ?? string.Empty;
+        return id.IndexOf("motorbike", StringComparison.OrdinalIgnoreCase) >= 0 || id.IndexOf("moped", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("motorbike", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("moped", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    private float GetHorizontalSpawnRadius(CarDefinition car)
+    {
+        if (car == null || car.visualPrefab == null)
+            return minimumSpawnDistance * 0.5f;
+
+        Transform root = car.visualPrefab.transform;
+        Renderer[] renderers = car.visualPrefab.GetComponentsInChildren<Renderer>(true);
+        Vector3 modelScale = car.visualLocalScale * carDatabase.GetVisualScaleMultiplier(car);
+        Quaternion modelRotation = Quaternion.Euler(car.visualLocalEulerAngles);
+        float radius = 0f;
+
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            Renderer renderer = renderers[i];
+
+            if (renderer is ParticleSystemRenderer || renderer is TrailRenderer || renderer is LineRenderer)
+                continue;
+            Bounds bounds = renderer.localBounds;
+            if (bounds.size.sqrMagnitude < 0.00001f)
+                continue;
+            for (int corner = 0; corner < 8; corner++)
+            {
+                Vector3 point = new Vector3((corner & 1) == 0 ? bounds.min.x : bounds.max.x, (corner & 2) == 0 ? bounds.min.y : bounds.max.y, (corner & 4) == 0 ? bounds.min.z : bounds.max.z);
+                point = root.InverseTransformPoint(renderer.transform.TransformPoint(point));
+                point = car.visualLocalPosition + modelRotation * Vector3.Scale(point, modelScale);
+                radius = Mathf.Max(radius, new Vector2(point.x, point.z).magnitude);
+            }
+        }
+        return Mathf.Max(minimumSpawnDistance * 0.5f, radius + 0.15f);
+    }
     private CarDefinition GetRandomCar()
     {
         List<CarDefinition> available = new List<CarDefinition>();

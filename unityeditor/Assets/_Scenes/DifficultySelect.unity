@@ -149,6 +149,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StartMenuManager
   settingsMenu: {fileID: 0}
+  helpPanel: {fileID: 0}
+  helpText: {fileID: 0}
 --- !u!4 &40101489
 Transform:
   m_ObjectHideFlags: 0
@@ -2061,8 +2063,7 @@ MonoBehaviour:
     sceneName: Level2
   - displayName: <mark=#21345450>Green labyrinth</mark>
     image: {fileID: 21300000, guid: ea9e0c95c9f26484aa2a6af932c2cf0b, type: 3}
-    description: 'Nobody knows what happened there, but you have to find your way
-      out! Tip: Drive slowly'
+    description: 'Weird labyrinth with tight spaces. Tip: use a small car'
     sceneName: WeirdMountains
   levelNameText: {fileID: 252894556}
   levelImage: {fileID: 2144581674}

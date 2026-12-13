@@ -14,11 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CarDefinition
   id: basic
   displayName: Basic car
-  description: The car that we all started with. Basic, balanced and stable.
+  description: The car that we all started with. Basic, balanced and stable. You
+    can also change the color.
   visualPrefab: {fileID: 100000, guid: 522a332726338424a9a7da7796ce3440, type: 3}
   visualLocalPosition: {x: 0, y: 0, z: 0}
   visualLocalEulerAngles: {x: 0, y: 0, z: 0}
   visualLocalScale: {x: 1, y: 1, z: 1}
+  scale: 1
   applyStatsToPlayer: 0
   topSpeed: 12
   acceleration: 7
@@ -37,3 +39,5 @@ MonoBehaviour:
   driftBodyAngle: 25.7
   driftBodyYawSpeed: 120
   rigidbodyMass: 700
+  overrideMinimapColor: 0
+  minimapColor: {r: 1, g: 1, b: 1, a: 1}

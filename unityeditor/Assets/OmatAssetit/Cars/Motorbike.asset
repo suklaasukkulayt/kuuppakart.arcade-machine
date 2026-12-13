@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Motorbike
   m_EditorClassIdentifier: Assembly-CSharp::CarDefinition
   id: motorbike
-  displayName: Motorbike
-  description: Bike with a motor I guess
+  displayName: Motorcycle
+  description: Bike with a motor I guess, idk about the cycle
   visualPrefab: {fileID: 4129341591930934590, guid: be8602268c2904543b8e6f053d25af61,
     type: 3}
   visualLocalPosition: {x: 0, y: 0, z: 0}

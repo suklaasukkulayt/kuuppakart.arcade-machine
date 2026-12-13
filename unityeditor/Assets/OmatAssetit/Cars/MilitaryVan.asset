@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CarDefinition
   id: policevan
   displayName: Police van
-  description: Almost like the monster truck, but POLICE
+  description: Almost like the monster truck, but POLICE (and a bit faster)
   visualPrefab: {fileID: 3314894990512055167, guid: 24895160902fca14ebd21bad6edc37cf,
     type: 3}
   visualLocalPosition: {x: 0, y: 0, z: 0}

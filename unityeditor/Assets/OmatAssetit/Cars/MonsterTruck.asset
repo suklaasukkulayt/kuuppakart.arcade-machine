@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CarDefinition
   id: monster
   displayName: Monster truck
-  description: Heavy, a bit slower. Almost immune to bumps
+  description: Heavy, a bit slower than others. Good protection against bumps.
   visualPrefab: {fileID: 7199546247579947592, guid: 8c0f502c596c3c746a68e5631858c360,
     type: 3}
   visualLocalPosition: {x: 0, y: 0, z: 0}

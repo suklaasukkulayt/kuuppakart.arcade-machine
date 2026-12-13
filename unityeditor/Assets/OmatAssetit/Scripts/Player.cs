@@ -148,6 +148,7 @@ public class Player : MonoBehaviour
 
     [Header("Debug")]
     public bool showGroundDebug = false;
+    public bool logStuckDiagnostics = true;
 
     [Header("Step up (low obstacles)")]
     public float stepLookAheadTime = 0.15f;
@@ -205,6 +206,12 @@ public class Player : MonoBehaviour
     private bool debugPrevGrounded;
     private float debugWindowStart;
     private string debugText = string.Empty;
+    private float diagStuckTimer;
+    private Vector3 diagVelAtStart;
+    private float diagNextLogTime;
+    private Vector3 diagLastPosition;
+    private float diagContactStamp = -1f;
+    private readonly System.Collections.Generic.List<string> diagContacts = new System.Collections.Generic.List<string>();
 
     private float VehicleStepMultiplier => rb == null ? 1f : Mathf.Lerp(0.9f, 1.35f, Mathf.InverseLerp(100f, 1500f, rb.mass));
     private float EffectiveMaxStepHeight => Mathf.Max(0.65f, Mathf.Min(maxStepHeight, stepHeightcap)) * VehicleStepMultiplier;
@@ -377,6 +384,7 @@ public class Player : MonoBehaviour
 
 
         RegisterBlockerContact(collision);
+        RecordDiagContacts(collision);
 
         AICar hitAI = collision.collider.GetComponentInParent<AICar>();
         if (hitAI != null)
@@ -502,6 +510,7 @@ public class Player : MonoBehaviour
             return;
 
         RegisterBlockerContact(collision);
+        RecordDiagContacts(collision);
 
         if (isStunned)
             return;
@@ -509,6 +518,73 @@ public class Player : MonoBehaviour
         bool stepEdge = SuppressLowEdgeBounce(collision);
         if (!stepEdge)
             RegisterWallContact(collision);
+    }
+
+    private static string DiagPath(Transform t)
+    {
+        string path = t.name;
+        while (t.parent != null)
+        {
+            t = t.parent;
+            path = t.name + "/" + path;
+        }
+        return path;
+    }
+
+    private void RecordDiagContacts(Collision collision)
+    {
+        if (!logStuckDiagnostics || rb == null)
+            return;
+        if (!Mathf.Approximately(diagContactStamp, Time.fixedTime))
+        {
+            diagContactStamp = Time.fixedTime;
+            diagContacts.Clear();
+        }
+        int count = Mathf.Min(collision.contactCount, 4);
+        for (int i = 0; i < count && diagContacts.Count < 12; i++)
+        {
+            ContactPoint c = collision.GetContact(i);
+            diagContacts.Add(DiagPath(collision.collider.transform) + " [" + collision.collider.GetType().Name + "] mat=" + (collision.collider.sharedMaterial != null ? collision.collider.sharedMaterial.name : "default") + " n=(" + c.normal.x.ToString("F2") + "," + c.normal.y.ToString("F2") + "," + c.normal.z.ToString("F2") + ") h=" + ContactHeightAboveFloor(c.point).ToString("F2") + " sep=" + c.separation.ToString("F3"));
+        }
+    }
+
+    private void UpdateStuckDiagnostics(float input, Vector3 flatForward, bool grounded, bool blockedByWall, float dt, Vector3 desired)
+    {
+        Vector3 moved = rb.position - diagLastPosition;
+        diagLastPosition = rb.position;
+        float actual = dt > 0f ? Vector3.Dot(moved, flatForward) / dt : 0f;
+        bool trying = input > 0.1f && forwardSpeed > 3f;
+        diagStuckTimer = trying && actual < forwardSpeed * 0.25f ? diagStuckTimer + dt : 0f;
+        if (diagStuckTimer < 0.5f || Time.time < diagNextLogTime)
+            return;
+        diagNextLogTime = Time.time + 1f;
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("[KKart STUCK] mass=" + rb.mass + " forwardSpeed=" + forwardSpeed.ToString("F2") + " actualAlongHeading=" + actual.ToString("F2") + " grounded=" + grounded + " blockedByWall=" + blockedByWall + " stunned=" + isStunned + " autoCorrecting=" + (autoCorrector != null && autoCorrector.IsAutoCorrecting));
+        sb.AppendLine("pos=" + rb.position + " yaw=" + lockedYaw.ToString("F1") + " heading=" + flatForward + " vel=" + rb.linearVelocity + " desired=" + desired + " constraints=" + rb.constraints + " ccd=" + rb.collisionDetectionMode);
+        PhysicsMaterial pm = groundCollider.sharedMaterial;
+        sb.AppendLine("velAtStepStart(after solver)=" + diagVelAtStart + " ratioToCommand=" + (desired.sqrMagnitude > 0.01f ? Vector3.Dot(diagVelAtStart, desired.normalized) / desired.magnitude : 0f).ToString("F2") + " carMaterial=" + (pm != null ? pm.name + " dyn=" + pm.dynamicFriction + " stat=" + pm.staticFriction + " combine=" + pm.frictionCombine : "NULL") + " contactOffset=" + groundCollider.contactOffset + " interp=" + rb.interpolation + " drag=" + rb.linearDamping + " fixedDt=" + Time.fixedDeltaTime);
+        sb.AppendLine("boxSize=" + groundCollider.bounds.size + " smoothedNormal=" + smoothedGroundNormal + " blockedTimer=" + blockedTimer.ToString("F2") + " ignoreBlocking=" + (Time.time < ignoreBlockingUntil) + " lastBlockerAge=" + (Time.time - lastBlockerContactTime).ToString("F2") + " wallContactActive=" + (Time.time <= wallContactUntil) + " stepAssist=" + (stepAssist != null && stepAssist.IsAssisting));
+        bool fresh = Time.fixedTime - diagContactStamp < 0.1f;
+        sb.AppendLine("contacts(" + (fresh ? diagContacts.Count : 0) + "):");
+        if (fresh)
+        {
+            for (int i = 0; i < diagContacts.Count; i++)
+                sb.AppendLine("  " + diagContacts[i]);
+        }
+        Collider[] overlaps = Physics.OverlapBox(groundCollider.bounds.center, groundCollider.bounds.extents * 1.1f, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+        sb.AppendLine("overlapping colliders (aabb x1.1):");
+        for (int i = 0; i < overlaps.Length; i++)
+        {
+            if (overlaps[i] == groundCollider || overlaps[i].transform.IsChildOf(transform))
+                continue;
+            sb.AppendLine("  " + DiagPath(overlaps[i].transform) + " [" + overlaps[i].GetType().Name + "]");
+        }
+        if (rb.SweepTest(flatForward, out RaycastHit sweep, 1.5f, QueryTriggerInteraction.Ignore))
+            sb.AppendLine("sweep forward 1.5m hit: " + DiagPath(sweep.collider.transform) + " [" + sweep.collider.GetType().Name + "] dist=" + sweep.distance.ToString("F3") + " n=" + sweep.normal);
+        else
+            sb.AppendLine("sweep forward 1.5m hit: nothing");
+        Debug.LogWarning(sb.ToString(), this);
     }
 
     private void RegisterBlockerContact(Collision collision)
@@ -777,6 +853,7 @@ public class Player : MonoBehaviour
 
     private void FixedUpdate()
     {
+        diagVelAtStart = rb.linearVelocity;
         IsGrounded = false;
         if (GameManager.Instance == null || GameManager.Instance.Phase != RacePhase.Racing)
         {
@@ -1038,6 +1115,9 @@ public class Player : MonoBehaviour
                 lastWrittenYaw = Mathf.Atan2(writtenForward.x, writtenForward.z) * Mathf.Rad2Deg;
         }
         rb.MoveRotation(rot);
+
+        if (logStuckDiagnostics)
+            UpdateStuckDiagnostics(input, flatForward, grounded, blockedByWall, dt, desired);
 
         if (showGroundDebug)
             UpdateGroundDebug(grounded);

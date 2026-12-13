@@ -483,8 +483,9 @@ public class Tuomari : MonoBehaviour
         string modelName = info != null && info.carDefinition != null ? info.carDefinition.displayName : GetFallbackAIName(car);
         if (modelName.Equals("Basic car", System.StringComparison.OrdinalIgnoreCase))
             modelName = "Basic AI car";
-        string colorName = info != null && !string.IsNullOrWhiteSpace(info.colorName) ? info.colorName : "Blue";
-        string groupName = modelName + " " + colorName;
+
+        string colorName = info != null && info.isBasicCar && !string.IsNullOrWhiteSpace(info.colorName) ? info.colorName : null;
+        string groupName = string.IsNullOrEmpty(colorName) ? modelName : modelName + " " + colorName;
         aiNameCounts.TryGetValue(groupName, out int currentCount);
         int number = currentCount + 1;
         aiNameCounts[groupName] = number;
