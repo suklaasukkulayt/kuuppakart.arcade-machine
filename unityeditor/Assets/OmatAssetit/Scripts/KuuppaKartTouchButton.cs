@@ -1,10 +1,10 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 public class KuuppaKartTouchButton : MonoBehaviour,
     IPointerDownHandler,
-    IPointerUpHandler,
-    IPointerExitHandler
+    IPointerUpHandler
 {
     public KuuppaKartAction action;
     private KuuppaKartControls controls;
@@ -33,14 +33,32 @@ public class KuuppaKartTouchButton : MonoBehaviour,
         Release();
     }
 
-    public void OnPointerExit(PointerEventData eventData)
+    private void Update()
     {
-        Release();
+        if (held && !IsAnyPointerDown())
+            Release();
     }
 
     private void OnDisable()
     {
         Release();
+    }
+
+    private static bool IsAnyPointerDown()
+    {
+        Mouse mouse = Mouse.current;
+        if (mouse != null && mouse.leftButton.isPressed)
+            return true;
+
+        Touchscreen touchscreen = Touchscreen.current;
+        if (touchscreen == null)
+            return false;
+
+        for (int i = 0; i < touchscreen.touches.Count; i++)
+            if (touchscreen.touches[i].isInProgress)
+                return true;
+
+        return false;
     }
 
     private void Release()

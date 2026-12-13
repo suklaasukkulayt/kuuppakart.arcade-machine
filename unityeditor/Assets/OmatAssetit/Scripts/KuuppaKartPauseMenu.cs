@@ -1139,7 +1139,7 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
     private void ApplyMouseInput()
     {
         if (menuRaycaster != null)
-            menuRaycaster.enabled = menuOpen && controls != null && (controls.MouseMenuInputEnabled || controls.TouchInputMode);
+            KuuppaKartRetroMode.SetRaycasterEnabled(menuRaycaster, menuOpen && controls != null && (controls.MouseMenuInputEnabled || controls.TouchInputMode));
     }
 
     private MenuEntry GetSelectedMenuEntry()

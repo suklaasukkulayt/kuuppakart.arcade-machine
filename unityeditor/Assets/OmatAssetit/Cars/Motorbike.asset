@@ -28,7 +28,7 @@ MonoBehaviour:
   boostAcceleration: 14
   boostDuration: 1.5
   boostCooldown: 7.1
-  turnSpeed: 350
+  turnSpeed: 200
   brakePower: 14
   driftMinSpeed: 8
   driftTurnThreshold: 0.05
@@ -39,5 +39,5 @@ MonoBehaviour:
   driftBodyAngle: 35
   driftBodyYawSpeed: 155.1
   rigidbodyMass: 400
-  overrideMinimapColor: 0
-  minimapColor: {r: 0.25, g: 0.47489804, b: 1, a: 1}
+  overrideMinimapColor: 1
+  minimapColor: {r: 1, g: 0.3766535, b: 0, a: 1}

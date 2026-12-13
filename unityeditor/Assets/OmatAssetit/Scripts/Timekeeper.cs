@@ -160,15 +160,19 @@ public class Tuomari : MonoBehaviour
             AICar ai = id.GetComponent<AICar>();
             if (ai != null)
             {
-                if (!ai.LapArmed)
-                    return;
                 PelaajanKierrosTarkastus aiValidator = id.GetComponent<PelaajanKierrosTarkastus>();
-                if (aiValidator != null)
+                bool hasCheckpoints = aiValidator != null && aiValidator.TotalCheckpointCount > 0;
+                if (hasCheckpoints)
                 {
                     if (!aiValidator.AllVisitedThisLap)
                         return;
-                    aiValidator.ResetLap();
                 }
+                else if (!ai.LapArmed)
+                {
+                    return;
+                }
+                if (aiValidator != null)
+                    aiValidator.ResetLap();
                 ai.ConsumeLap();
             }
         }

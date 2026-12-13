@@ -425,7 +425,7 @@ MonoBehaviour:
       scrollPos: {x: 0, y: 0}
       m_SelectedIDs: 
       m_LastClickedID: 0
-      m_ExpandedIDs: 9ed5fdff5ae5fdfff60efeff0c0ffefff610feffdc11fefff038feff583cfeffd463feff8435ffff7c37ffffac39ffffb239ffffe4fafffff4ffffffdabb00009cbe000068bf0000b2360100ac390100248101007e8601008e910100d0930100929601005e970100bcae010012af010060af0100
+      m_ExpandedIDs: e4faffff1cbb000062bb00006abc0000aebc000062bd00009abd0000eabd00000cbe0000
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 
@@ -862,9 +862,9 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: 457.72205, y: 238.1887, z: 439.09518}
+    m_Target: {x: 489.6389, y: 332.59256, z: 466.05777}
     speed: 2
-    m_Value: {x: 457.72205, y: 238.1887, z: 439.09518}
+    m_Value: {x: 489.6389, y: 332.59256, z: 466.05777}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -914,9 +914,9 @@ MonoBehaviour:
     speed: 2
     m_Value: {x: 0, y: 0, z: 0, w: 1}
   m_Size:
-    m_Target: 193.8852
+    m_Target: 412.611
     speed: 2
-    m_Value: 193.8852
+    m_Value: 412.611
   m_Ortho:
     m_Target: 1
     speed: 2
@@ -1106,10 +1106,10 @@ MonoBehaviour:
   m_LockTracker:
     m_IsLocked: 0
   m_FolderTreeState:
-    scrollPos: {x: 0, y: 300}
-    m_SelectedIDs: fa5f0100
-    m_LastClickedID: 90106
-    m_ExpandedIDs: 000000002cc100002ec1000030c1000032c1000034c1000036c1000038c100003ac100003cc100003ec1000040c1000042c1000044c1000046c1000048c100004ac100004cc100004ec1000050c1000052c1000054c1000056c1000058c100005ac100005cc100005ec1000060c1000062c1000064c1000066c10000
+    scrollPos: {x: 0, y: 480}
+    m_SelectedIDs: f0c10000
+    m_LastClickedID: 49648
+    m_ExpandedIDs: 000000002ec1000030c1000032c1000034c1000036c1000038c100003ac100003cc100003ec1000040c1000042c1000044c1000046c1000048c100004ac100004cc100004ec1000050c1000052c1000054c1000056c1000058c100005ac100005cc100005ec1000060c1000062c1000064c1000066c1000068c100006ac100006cc10000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1138,7 +1138,7 @@ MonoBehaviour:
     scrollPos: {x: 0, y: 1080}
     m_SelectedIDs: fcb00000
     m_LastClickedID: 45308
-    m_ExpandedIDs: 000000002cc100002ec1000030c1000032c1000034c1000036c1000038c100003ac100003cc100003ec1000040c1000042c1000044c1000046c1000048c100004ac100004cc100004ec1000050c1000052c1000054c1000056c1000058c100005ac100005cc100005ec1000060c1000062c1000064c1000066c10000
+    m_ExpandedIDs: 000000002ec1000030c1000032c1000034c1000036c1000038c100003ac100003cc100003ec1000040c1000042c1000044c1000046c1000048c100004ac100004cc100004ec1000050c1000052c1000054c1000056c1000058c100005ac100005cc100005ec1000060c1000062c1000064c1000066c1000068c100006ac100006cc10000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 

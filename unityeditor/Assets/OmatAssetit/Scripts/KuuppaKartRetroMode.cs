@@ -132,6 +132,25 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
     }
 
     private void OnEnable() => activeInstance = this;
+
+    public static void SetRaycasterEnabled(GraphicRaycaster raycaster, bool enabled)
+    {
+        if (raycaster == null)
+            return;
+
+        if (raycaster.TryGetComponent(out KuuppaKartRetroGraphicRaycaster retro) && retro != raycaster && retro.RetroActive)
+        {
+            if (raycaster.enabled)
+                raycaster.enabled = false;
+            if (retro.enabled != enabled)
+                retro.enabled = enabled;
+            return;
+        }
+
+        if (raycaster.enabled != enabled)
+            raycaster.enabled = enabled;
+    }
+
     public static Vector2 MapPointerPosition(Vector2 position, Camera eventCamera)
     {
         var instance = activeInstance;
@@ -290,6 +309,7 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
             }
 
             if (original != null) original.enabled = false;
+            state.retroRaycaster.RetroActive = true;
             state.retroRaycaster.enabled = original == null || state.originalRaycasterEnabled;
             uiLayerMask |= GetLayerMask(canvas.transform);
 
@@ -344,9 +364,18 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
             state.canvas.worldCamera = state.worldCamera;
             state.canvas.planeDistance = state.planeDistance;
             state.canvas.targetDisplay = state.targetDisplay;
-            if (state.retroRaycaster != null) state.retroRaycaster.enabled = false;
-            if (state.originalRaycaster != null)
+            if (state.retroRaycaster != null)
+            {
+                bool wanted = state.retroRaycaster.enabled;
+                state.retroRaycaster.RetroActive = false;
+                state.retroRaycaster.enabled = false;
+                if (state.originalRaycaster != null)
+                    state.originalRaycaster.enabled = wanted;
+            }
+            else if (state.originalRaycaster != null)
+            {
                 state.originalRaycaster.enabled = state.originalRaycasterEnabled;
+            }
 
             if (state.scaler != null)
             {

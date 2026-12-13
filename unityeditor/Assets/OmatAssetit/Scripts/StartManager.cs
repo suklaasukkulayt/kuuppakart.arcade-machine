@@ -11,11 +11,16 @@ public class StartMenuManager : MonoBehaviour
     [SerializeField] private GameObject helpPanel;
     [SerializeField] private TMP_Text helpText;
 
+    private static StartMenuManager current;
     private KuuppaKartControls controls;
     private bool startRequested;
 
     private void Awake()
     {
+        if (current != null && current != this)
+            Destroy(current);
+        current = this;
+
         controls = GetComponent<KuuppaKartControls>();
         if (controls == null)
             controls = KuuppaKartControls.EnsureInstance();
@@ -31,6 +36,12 @@ public class StartMenuManager : MonoBehaviour
     private void OnEnable()
     {
         startRequested = false;
+    }
+
+    private void OnDestroy()
+    {
+        if (current == this)
+            current = null;
     }
 
     private IEnumerator Start()
@@ -156,7 +167,6 @@ public class StartMenuManager : MonoBehaviour
 
         bool controller = settingsMenu != null && settingsMenu.SelectedController;
         bool arcade = controls.Profile == KuuppaKartControlProfile.Arcade;
-
         StringBuilder sb = new StringBuilder();
         sb.AppendLine("Profile: " + controls.Profile.ToString().ToUpperInvariant());
         sb.AppendLine();
@@ -172,7 +182,6 @@ public class StartMenuManager : MonoBehaviour
         AddBinding(sb, "Pause", KuuppaKartAction.Pause, controller);
         AddBinding(sb, "Reset car", KuuppaKartAction.Reset, controller);
         AddBinding(sb, "Start game", KuuppaKartAction.Start, controller);
-
         sb.AppendLine();
         sb.AppendLine("MENU");
 

@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 public sealed class KuuppaKartRetroGraphicRaycaster : GraphicRaycaster
 {
+    public bool RetroActive { get; set; }
     public override void Raycast(PointerEventData eventData, List<RaycastResult> results)
     {
         Vector2 original = eventData.position;

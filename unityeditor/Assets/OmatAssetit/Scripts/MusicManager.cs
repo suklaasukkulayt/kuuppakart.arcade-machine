@@ -10,14 +10,20 @@ public class MusicManager : MonoBehaviour
     {
         if (Instance != null)
         {
-            Destroy(gameObject);
+            AudioSource duplicateSource = GetComponent<AudioSource>();
+            if (duplicateSource != null)
+            {
+                duplicateSource.Stop();
+                duplicateSource.enabled = false;
+                Destroy(duplicateSource);
+            }
+            Destroy(this);
             return;
         }
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
         audioSource = GetComponent<AudioSource>();
-
         SceneManager.sceneLoaded += OnSceneLoaded;
 
         if (SceneManager.GetActiveScene().name != "Game")

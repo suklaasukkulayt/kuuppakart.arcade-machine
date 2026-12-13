@@ -19,7 +19,6 @@ public sealed class KuuppaKartMouseMenu : MonoBehaviour
         if (controls == null)
             controls = KuuppaKartControls.EnsureInstance();
         bool shouldEnable = controls.MouseMenuInputEnabled || controls.TouchInputMode;
-        if (raycaster.enabled != shouldEnable)
-            raycaster.enabled = shouldEnable;
+        KuuppaKartRetroMode.SetRaycasterEnabled(raycaster, shouldEnable);
     }
 }
