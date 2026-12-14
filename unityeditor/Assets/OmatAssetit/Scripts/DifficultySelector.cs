@@ -71,8 +71,13 @@ public class DifficultySelector : MonoBehaviour
 
     private void Update()
     {
+        if (SceneTransitionManager.IsTransitioning)
+            return;
         if (controls == null)
             controls = KuuppaKartControls.EnsureInstance();
+        if (controls == null)
+            controls = KuuppaKartControls.EnsureInstance();
+
         int direction = controls.MenuHorizontalDirectionThisFrame;
         if (direction == 0)
             direction = controls.MenuSelectionDirectionThisFrame;

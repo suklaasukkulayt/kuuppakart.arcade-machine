@@ -76,7 +76,7 @@ public class CarSelectionMenu : MonoBehaviour
         if (controls == null)
             controls = KuuppaKartControls.EnsureInstance();
 
-        if (controls != null)
+        if (controls != null && !isLoadingScene && !SceneTransitionManager.IsTransitioning)
         {
             CarDefinition selectedCar = database != null ? database.GetCar(selectedIndex) : null;
             bool basicSelected = selectedCar != null && selectedCar.StableId == "basic";
@@ -149,7 +149,7 @@ public class CarSelectionMenu : MonoBehaviour
 
     public void ConfirmSelection()
     {
-        if (isLoadingScene)
+        if (isLoadingScene || SceneTransitionManager.IsTransitioning)
             return;
 
         CarDefinition car = database != null ? database.GetCar(selectedIndex) : null;
