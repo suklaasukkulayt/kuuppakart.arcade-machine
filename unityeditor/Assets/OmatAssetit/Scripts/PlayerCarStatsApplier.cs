@@ -60,7 +60,22 @@ public class PlayerCarStatsApplier : MonoBehaviour
                 effects = gameObject.AddComponent<PlayerCarEffects>();
 
             effects.Initialize(player, newBounds);
+
+            if (car.applyStatsToPlayer && car.wheelieInsteadOfDrift)
+            {
+                PlayerWheelieVisual wheelie = GetComponent<PlayerWheelieVisual>();
+                if (wheelie == null)
+                    wheelie = gameObject.AddComponent<PlayerWheelieVisual>();
+                wheelie.Initialize(player, activeVisual.transform, new Vector3(newBounds.center.x, newBounds.min.y, newBounds.min.z + newBounds.size.z * 0.12f));
+            }
         }
+    }
+
+    private void Start()
+    {
+        BoxCollider box = GetComponent<BoxCollider>();
+        if (box != null && activeVisual != null)
+            CarSpawnUtility.SnapBoxAboveGround(box, body);
     }
 
     private void UpdatePlayerCollider(Bounds bounds)
@@ -97,6 +112,13 @@ public class PlayerCarStatsApplier : MonoBehaviour
         player.driftRecoveryGrip = car.driftRecoveryGrip;
         player.driftBodyAngle = car.driftBodyAngle;
         player.driftBodyYawSpeed = car.driftBodyYawSpeed;
+        player.wheelieInsteadOfDrift = car.wheelieInsteadOfDrift;
+        player.wheelieMinSpeed = car.wheelieMinSpeed;
+        player.wheelieMaxPitch = car.wheelieMaxPitch;
+        player.wheelieRiseSpeed = car.wheelieRiseSpeed;
+        player.wheelieFallSpeed = car.wheelieFallSpeed;
+        player.wheelieTurnMultiplier = car.wheelieTurnMultiplier;
+        player.wheelieBoostMinDuration = car.wheelieBoostMinDuration;
         body.mass = car.rigidbodyMass;
     }
 

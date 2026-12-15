@@ -27,6 +27,15 @@ public class Player : MonoBehaviour
     [Min(0f)] public float driftBoostDuration = 1.25f;
     [Min(0f)] public float driftBoostCooldown = 0.65f;
 
+    [Header("Wheelie (replaces drifting)")]
+    public bool wheelieInsteadOfDrift = false;
+    [Min(0f)] public float wheelieMinSpeed = 5f;
+    [Range(0f, 75f)] public float wheelieMaxPitch = 40f;
+    [Min(1f)] public float wheelieRiseSpeed = 70f;
+    [Min(1f)] public float wheelieFallSpeed = 110f;
+    [Range(0.05f, 1f)] public float wheelieTurnMultiplier = 0.45f;
+    [Min(0f)] public float wheelieBoostMinDuration = 1.5f;
+
     [Header("Acceleration")]
     public float acceleration = 7f;
     [Range(0.05f, 1f)] public float topSpeedAccelerationFactor = 0.35f;
@@ -68,6 +77,9 @@ public class Player : MonoBehaviour
     public float BoostCooldownProgress01 => BoostReady ? 1f : (isBoosted ? 0f : 1f - Mathf.Clamp01(cooldownTimer / boostCooldown));
     public float BoostCooldownLeft => Mathf.Max(0f, cooldownTimer);
     public bool IsDriftBoosted => driftBoostTimer > 0f;
+    public bool WheelieMode => wheelieInsteadOfDrift;
+    public float WheelieAmount01 => wheelieAmount;
+    public float WheeliePitchDegrees => wheelieAmount * wheelieMaxPitch;
     public float DriftBoostRemaining01 => EffectiveDriftBoostDuration > 0f ? Mathf.Clamp01(driftBoostTimer / EffectiveDriftBoostDuration) : 0f;
 
     private float currentMaxSpeed;
@@ -91,6 +103,8 @@ public class Player : MonoBehaviour
     private float driftBoostTimer;
     private float driftBoostCooldownTimer;
     private bool wasDrifting;
+    private float wheelieAmount;
+    private bool countdownHeld;
     [Range(0.2f, 0.95f)] public float blockedRatio = 0.7f;
     private float crashCooldownTimer;
 
@@ -226,6 +240,7 @@ public class Player : MonoBehaviour
 
     public bool IsGrounded { get; private set; }
     public bool IsDrifting { get; private set; }
+    public bool IsWheelieing { get; private set; }
 
     private void Start()
     {
@@ -267,6 +282,10 @@ public class Player : MonoBehaviour
 
     private void Update()
     {
+        float wheelieTarget = wheelieInsteadOfDrift && IsWheelieing ? 1f : 0f;
+        float wheelieRate = wheelieTarget > wheelieAmount ? wheelieRiseSpeed : wheelieFallSpeed;
+        wheelieAmount = Mathf.MoveTowards(wheelieAmount, wheelieTarget, Time.deltaTime * wheelieRate / Mathf.Max(1f, wheelieMaxPitch));
+
         if (GameManager.Instance == null || GameManager.Instance.Phase != RacePhase.Racing)
             return;
 
@@ -806,10 +825,16 @@ public class Player : MonoBehaviour
         {
             driftVelocity = Vector3.zero;
             IsDrifting = false;
+            IsWheelieing = false;
             ResetDriftTracking(true);
             headingValid = false;
+            if (GameManager.Instance != null && GameManager.Instance.Phase == RacePhase.Countdown)
+                HoldForCountdown();
             return;
         }
+
+        if (countdownHeld)
+            ReleaseCountdownHold();
 
         if (controls == null)
             controls = KuuppaKartControls.EnsureInstance();
@@ -822,6 +847,7 @@ public class Player : MonoBehaviour
         if (isStunned)
         {
             headingValid = false;
+            IsWheelieing = false;
             ResetDriftTracking(true);
             stunTimer -= dt;
             if (stunTimer <= 0f)
@@ -842,6 +868,7 @@ public class Player : MonoBehaviour
             driftVelocity = Vector3.zero;
             driftYawOffset = 0f;
             IsDrifting = false;
+            IsWheelieing = false;
             ResetDriftTracking(true);
             blockedTimer = 0f;
             headingValid = false;
@@ -944,23 +971,18 @@ public class Player : MonoBehaviour
         else
             UpdateForwardSpeed(input, dt, slopeAccel, grounded);
 
-        IsDrifting = !blockedByWall
-            && controls != null
-            && controls.DriftHeld
-            && grounded
-            && forwardSpeed >= driftMinSpeed
-            && Mathf.Abs(steeringInput) >= driftTurnThreshold;
+        IsDrifting = !wheelieInsteadOfDrift && !blockedByWall && controls != null && controls.DriftHeld && grounded && forwardSpeed >= driftMinSpeed && Mathf.Abs(steeringInput) >= driftTurnThreshold;
+        IsWheelieing = wheelieInsteadOfDrift && !blockedByWall && controls != null && controls.DriftHeld && grounded && input > 0.1f && forwardSpeed >= wheelieMinSpeed;
 
-        if (IsDrifting)
+        float trickBoostMinDuration = wheelieInsteadOfDrift ? wheelieBoostMinDuration : EffectiveDriftBoostMinDuration;
+        if (IsDrifting || IsWheelieing)
         {
             driftRunTimer += dt;
             wasDrifting = true;
         }
         else if (wasDrifting)
         {
-            if (!blockedByWall
-                && driftRunTimer >= EffectiveDriftBoostMinDuration
-                && driftBoostCooldownTimer <= 0f)
+            if (!blockedByWall && driftRunTimer >= trickBoostMinDuration && driftBoostCooldownTimer <= 0f)
             {
                 driftBoostTimer = EffectiveDriftBoostDuration;
                 driftBoostCooldownTimer = driftBoostCooldown;
@@ -1027,7 +1049,7 @@ public class Player : MonoBehaviour
         float previousDriftYawOffset = driftYawOffset;
         driftYawOffset = Mathf.MoveTowards(driftYawOffset, targetDriftYawOffset, driftBodyYawSpeed * dt);
 
-        float turnMultiplier = IsDrifting ? driftYawMultiplier : 1f;
+        float turnMultiplier = IsDrifting ? driftYawMultiplier : (IsWheelieing ? wheelieTurnMultiplier : 1f);
         float driftYawDelta = driftYawOffset - previousDriftYawOffset;
         float yawDelta = turn * turnMultiplier + driftYawDelta;
         if (yawLocked)
@@ -1426,6 +1448,24 @@ public class Player : MonoBehaviour
             }
         }
         return found;
+    }
+
+    private void HoldForCountdown()
+    {
+        if (rb == null)
+            return;
+        countdownHeld = true;
+        rb.constraints = normalConstraints | RigidbodyConstraints.FreezeRotation | RigidbodyConstraints.FreezePositionX | RigidbodyConstraints.FreezePositionZ;
+        rb.angularVelocity = Vector3.zero;
+        Vector3 velocity = rb.linearVelocity;
+        rb.linearVelocity = new Vector3(0f, velocity.y, 0f);
+    }
+
+    private void ReleaseCountdownHold()
+    {
+        countdownHeld = false;
+        if (rb != null)
+            rb.constraints = normalConstraints;
     }
 
     private void ResetDriftTracking(bool cancelBoost)

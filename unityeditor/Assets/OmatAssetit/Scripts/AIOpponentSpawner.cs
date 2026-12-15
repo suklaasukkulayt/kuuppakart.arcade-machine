@@ -141,6 +141,38 @@ public class AIOpponentSpawner : MonoBehaviour
             visualApplier.Initialize(carDatabase, selectedCar, color, colorName);
             spawnedCars.Add(car);
         }
+
+        SettleSpawnedCars(carInstances);
+    }
+
+    private void SettleSpawnedCars(List<AICar> cars)
+    {
+        List<BoxCollider> movable = new List<BoxCollider>(cars.Count);
+        for (int i = 0; i < cars.Count; i++)
+        {
+            if (cars[i] == null)
+                continue;
+            BoxCollider box = cars[i].GetComponent<BoxCollider>();
+            if (box == null)
+                continue;
+            CarSpawnUtility.SnapBoxAboveGround(box, cars[i].GetComponent<Rigidbody>());
+            movable.Add(box);
+        }
+
+        List<BoxCollider> anchored = new List<BoxCollider>();
+        Player[] players = FindObjectsByType<Player>(FindObjectsSortMode.None);
+        for (int i = 0; i < players.Length; i++)
+        {
+            BoxCollider box = players[i] != null ? players[i].GetComponent<BoxCollider>() : null;
+            if (box != null)
+                anchored.Add(box);
+        }
+
+        Physics.SyncTransforms();
+        CarSpawnUtility.SeparateOverlappingBoxes(movable, anchored, 12, 0.08f);
+
+        for (int i = 0; i < movable.Count; i++)
+            CarSpawnUtility.SnapBoxAboveGround(movable[i], movable[i].GetComponent<Rigidbody>());
     }
 
     private List<Transform> ValidateSpawnPoints(int requested, List<CarDefinition> selectedCars, List<float> selectedCarRadii)
@@ -162,7 +194,10 @@ public class AIOpponentSpawner : MonoBehaviour
                     continue;
                 Vector3 playerDelta = point.position - players[p].transform.position;
                 playerDelta.y = 0f;
-                if (playerDelta.magnitude < minimumPlayerSpawnDistance)
+                BoxCollider playerBox = players[p].GetComponent<BoxCollider>();
+                float playerRadius = playerBox != null ? CarSpawnUtility.GetBoxHorizontalRadius(playerBox) : 0f;
+                float requiredPlayerDistance = Mathf.Max(minimumPlayerSpawnDistance, playerRadius + selectedCarRadii[valid.Count] + motorbikeSpawnClearance);
+                if (playerDelta.magnitude < requiredPlayerDistance)
                 {
                     clearOfPlayer = false;
                     break;

@@ -47,6 +47,9 @@ public class AICarVisualApplier : MonoBehaviour
             ai.driftRecoveryGrip = car.driftRecoveryGrip;
         }
 
+        if (ai != null && car.wheelieInsteadOfDrift)
+            ai.enableDrifting = false;
+
         Color mapColor = isBasic ? requestedColor : CarColorUtility.GetMinimapColor(activeVisual, car, requestedColor);
         string colorName = isBasic ? requestedColorName : CarColorUtility.GetClosestName(mapColor);
         CarAIInfo info = GetComponent<CarAIInfo>();

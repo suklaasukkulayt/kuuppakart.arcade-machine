@@ -238,7 +238,7 @@ public class CarSelectionMenu : MonoBehaviour
     {
         return "SPEED: " + SpeedValue(car.topSpeed) + " / " + SpeedValue(car.boostMaxSpeed) +
                "\nACCELERATION: " + car.acceleration.ToString("0.0") + " / " + car.boostAcceleration.ToString("0.0") +
-               "\nDRIFTING: " + car.driftBodyAngle.ToString("0") + " deg" +
+               (car.wheelieInsteadOfDrift ? "\nWHEELIE: " + car.wheelieMaxPitch.ToString("0") : "\nDRIFTING: " + car.driftBodyAngle.ToString("0")) + " deg" +
                "\nHANDLING: " + car.turnSpeed.ToString("0") + " deg/s" +
                "\nWEIGHT: " + car.rigidbodyMass.ToString("0") + " kg";
     }
@@ -263,7 +263,6 @@ public class CarSelectionMenu : MonoBehaviour
         layout.childControlHeight = true;
         layout.childForceExpandWidth = true;
         layout.childForceExpandHeight = true;
-
         ContentSizeFitter fitter = statsBarsRoot.GetComponent<ContentSizeFitter>();
 
         if (fitter != null)
@@ -287,7 +286,7 @@ public class CarSelectionMenu : MonoBehaviour
 
         AddCategoryBar("SPEED", GetCategoryBarAmount(car, 0));
         AddCategoryBar("ACCELERATION", GetCategoryBarAmount(car, 1));
-        AddCategoryBar("DRIFTING", GetCategoryBarAmount(car, 2));
+        AddCategoryBar(car.wheelieInsteadOfDrift ? "WHEELIE" : "DRIFTING", GetCategoryBarAmount(car, 2));
         AddCategoryBar("HANDLING", GetCategoryBarAmount(car, 3));
         AddCategoryBar("WEIGHT", GetCategoryBarAmount(car, 4));
 
@@ -302,19 +301,17 @@ public class CarSelectionMenu : MonoBehaviour
             case 0:
                 float baseRatio = Ratio(car.topSpeed, c => c.topSpeed);
                 float boostRatio = Ratio(car.boostMaxSpeed, c => c.boostMaxSpeed);
-
                 float baseScore = Mathf.Pow(baseRatio, SpeedCurvePower);
                 float boostScore = Mathf.Pow(boostRatio, SpeedCurvePower);
-
                 return baseScore * BaseSpeedWeight + boostScore * BoostSpeedWeight;
 
             case 1:
-                return Average(
-                    Ratio(car.acceleration, c => c.acceleration),
-                    Ratio(car.boostAcceleration, c => c.boostAcceleration)
-                );
+                return Average( Ratio(car.acceleration, c => c.acceleration), Ratio(car.boostAcceleration, c => c.boostAcceleration));
 
             case 2:
+                if (car.wheelieInsteadOfDrift)
+                    return Average(Ratio(car.wheelieMaxPitch, c => c.wheelieMaxPitch), Ratio(car.wheelieRiseSpeed, c => c.wheelieRiseSpeed), 1f - 0.5f * Ratio(car.wheelieBoostMinDuration, c => c.wheelieBoostMinDuration));
+
                 return Average(
                     Ratio(car.driftBodyAngle, c => c.driftBodyAngle),
                     Ratio(car.driftLateralSpeed, c => c.driftLateralSpeed),

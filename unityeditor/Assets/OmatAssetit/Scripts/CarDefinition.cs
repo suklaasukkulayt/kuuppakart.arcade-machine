@@ -38,6 +38,15 @@ public class CarDefinition : ScriptableObject
     [Range(0f, 35f)] public float driftBodyAngle = 16f;
     [Min(0f)] public float driftBodyYawSpeed = 120f;
 
+    [Header("Wheelie (replaces drifting)")]
+    public bool wheelieInsteadOfDrift = false;
+    [Min(0f)] public float wheelieMinSpeed = 5f;
+    [Range(0f, 75f)] public float wheelieMaxPitch = 40f;
+    [Min(1f)] public float wheelieRiseSpeed = 70f;
+    [Min(1f)] public float wheelieFallSpeed = 110f;
+    [Range(0.05f, 1f)] public float wheelieTurnMultiplier = 0.45f;
+    [Min(0f)] public float wheelieBoostMinDuration = 1.5f;
+
     [Header("Physics")]
     [Min(0.01f)] public float rigidbodyMass = 1f;
 

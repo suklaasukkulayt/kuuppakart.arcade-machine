@@ -177,7 +177,7 @@ public class StartMenuManager : MonoBehaviour
         AddBinding(sb, "Turn left", KuuppaKartAction.TurnLeft, controller);
         AddBinding(sb, "Turn right", KuuppaKartAction.TurnRight, controller);
         AddBinding(sb, "Boost", KuuppaKartAction.Boost, controller);
-        AddBinding(sb, "Drift", KuuppaKartAction.Drift, controller);
+        AddBinding(sb, "Drift / Wheelie", KuuppaKartAction.Drift, controller);
         AddBinding(sb, "Look back", KuuppaKartAction.LookBack, controller);
         AddBinding(sb, "Pause", KuuppaKartAction.Pause, controller);
         AddBinding(sb, "Reset car", KuuppaKartAction.Reset, controller);

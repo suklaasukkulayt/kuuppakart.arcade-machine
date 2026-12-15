@@ -154,8 +154,8 @@ public class PlayerCarEffects : MonoBehaviour
         else if (Time.time >= nextTrailProbeTime)
         {
             nextTrailProbeTime = Time.time + Mathf.Max(0.02f, trailProbeInterval);
-            UpdateTrail(leftTrail, leftWheelPosition, true, player.IsDrifting);
-            UpdateTrail(rightTrail, rightWheelPosition, true, player.IsDrifting);
+            UpdateTrail(leftTrail, leftWheelPosition, true, player.IsDrifting || player.IsWheelieing);
+            UpdateTrail(rightTrail, rightWheelPosition, true, player.IsDrifting || player.IsWheelieing);
         }
 
         ParticleSystem.EmissionModule emission = exhaust.emission;

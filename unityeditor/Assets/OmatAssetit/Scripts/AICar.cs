@@ -388,6 +388,31 @@ public class AICar : MonoBehaviour
         pathRotationValid = false;
     }
 
+    private bool countdownHeld;
+    private RigidbodyConstraints constraintsBeforeCountdown;
+
+    private void HoldForCountdown()
+    {
+        if (rb == null)
+            return;
+        if (!countdownHeld)
+        {
+            countdownHeld = true;
+            constraintsBeforeCountdown = rb.constraints;
+        }
+        rb.constraints = constraintsBeforeCountdown | RigidbodyConstraints.FreezeRotation | RigidbodyConstraints.FreezePositionX | RigidbodyConstraints.FreezePositionZ;
+        rb.angularVelocity = Vector3.zero;
+        Vector3 velocity = rb.linearVelocity;
+        rb.linearVelocity = new Vector3(0f, velocity.y, 0f);
+    }
+
+    private void ReleaseCountdownHold()
+    {
+        countdownHeld = false;
+        if (rb != null)
+            rb.constraints = constraintsBeforeCountdown;
+    }
+
     private void EndStun()
     {
         isStunned = false;
@@ -457,6 +482,15 @@ public class AICar : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (GameManager.Instance != null && GameManager.Instance.Phase == RacePhase.Countdown)
+        {
+            HoldForCountdown();
+            return;
+        }
+
+        if (countdownHeld)
+            ReleaseCountdownHold();
+
         if (GameManager.Instance == null || (GameManager.Instance.Phase != RacePhase.Racing && GameManager.Instance.Phase != RacePhase.Finished))
             return;
         float dt = Time.fixedDeltaTime;

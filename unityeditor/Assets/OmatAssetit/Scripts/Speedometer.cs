@@ -163,7 +163,7 @@ public class Speedometer : MonoBehaviour
         {
             boostArc.fillAmount = player.DriftBoostRemaining01 * (SweepAngle / 360f);
             boostArc.color = driftColor;
-            statusText.text = "DRIFT BOOST!";
+            statusText.text = player.WheelieMode ? "WHEELIE BOOST!" : "DRIFT BOOST!";
             statusText.color = driftColor;
         }
         else if (player.BoostReady)
@@ -183,7 +183,7 @@ public class Speedometer : MonoBehaviour
             statusText.color = boostChargingColor;
         }
 
-        driftText.text = drifting ? "DRIFTING" : string.Empty;
+        driftText.text = player.IsWheelieing ? "WHEELIE!" : (drifting ? "DRIFTING" : string.Empty);
         driftText.color = driftColor;
     }
 

@@ -38,6 +38,13 @@ MonoBehaviour:
   driftRecoveryGrip: 5
   driftBodyAngle: 35
   driftBodyYawSpeed: 135
-  rigidbodyMass: 759.5
+  wheelieInsteadOfDrift: 0
+  wheelieMinSpeed: 5
+  wheelieMaxPitch: 40
+  wheelieRiseSpeed: 70
+  wheelieFallSpeed: 110
+  wheelieTurnMultiplier: 0.45
+  wheelieBoostMinDuration: 1.5
+  rigidbodyMass: 760
   overrideMinimapColor: 1
   minimapColor: {r: 0.25, g: 0.47489804, b: 1, a: 1}

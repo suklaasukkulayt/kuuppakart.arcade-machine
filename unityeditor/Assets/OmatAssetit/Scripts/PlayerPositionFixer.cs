@@ -65,6 +65,12 @@ public class PlayerUprightAndShortcuts_AutoFallReset : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (GameManager.Instance != null && GameManager.Instance.Phase == RacePhase.Countdown)
+        {
+            tiltTimer = 0f;
+            return;
+        }
+
         if (suspended)
         {
             tiltTimer = 0f;
