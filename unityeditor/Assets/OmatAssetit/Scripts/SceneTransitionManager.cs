@@ -113,6 +113,40 @@ public sealed class SceneTransitionManager : MonoBehaviour
         activeRoutine = null;
     }
 
+    public static bool PlayRespawnTransition(System.Action onScreenClosed)
+    {
+        if (Instance == null || Instance.transitioning || Instance.transitionMaterial == null)
+            return false;
+
+        if (Instance.activeRoutine != null)
+            Instance.StopCoroutine(Instance.activeRoutine);
+
+        Instance.activeRoutine = Instance.StartCoroutine(Instance.RespawnTransition(onScreenClosed));
+        return true;
+    }
+
+    private IEnumerator RespawnTransition(System.Action onScreenClosed)
+    {
+        transitioning = true;
+        SetRadius(OpenRadius);
+        yield return AnimateRadius(OpenRadius, ClosedRadius, CloseDuration);
+
+        try
+        {
+            onScreenClosed?.Invoke();
+        }
+        catch (System.Exception exception)
+        {
+            Debug.LogException(exception);
+        }
+
+        yield return null;
+        yield return AnimateRadius(ClosedRadius, OpenRadius, OpenDuration);
+
+        transitioning = false;
+        activeRoutine = null;
+    }
+
     public static void LoadScene(string sceneName)
     {
         LoadScene(sceneName, LoadSceneMode.Single);

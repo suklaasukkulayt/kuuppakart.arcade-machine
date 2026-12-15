@@ -5,6 +5,9 @@ public class PlayerUprightAndShortcuts_AutoFallReset : MonoBehaviour
 {
     [Header("Auto-fall reset")]
     public float fallYThreshold = -5f;
+    public float respawnHeightOffset = 0.15f;
+    public float respawnGroundProbeUp = 1.5f;
+    public float respawnGroundProbeDistance = 12f;
 
     [Header("Tilt detection")]
     public float angleThreshold = 45f;
@@ -30,8 +33,15 @@ public class PlayerUprightAndShortcuts_AutoFallReset : MonoBehaviour
     private float correctionCooldownTimer;
     private float correctionElapsedTime;
     private bool suspended;
+    private bool fallResetActive;
+    private bool startPoseCaptured;
+    private Vector3 startPosition;
+    private Quaternion startRotation = Quaternion.identity;
+    private PelaajanKierrosTarkastus lapCheck;
+    private readonly RaycastHit[] probeHits = new RaycastHit[16];
 
     public bool IsAutoCorrecting => isAutoCorrecting;
+    public bool IsFallResetting => fallResetActive;
     public bool Suspended
     {
         get => suspended;
@@ -57,10 +67,15 @@ public class PlayerUprightAndShortcuts_AutoFallReset : MonoBehaviour
             Debug.LogWarning("PlayerUprightAndShortcuts_AutoFallReset: No camera was found. Camera-based yaw correction is unavailable.");
     }
 
+    private void OnDisable()
+    {
+        fallResetActive = false;
+    }
+
     private void Update()
     {
-        if (transform.position.y < fallYThreshold)
-            DoFallSafetyTeleport();
+        if (!fallResetActive && transform.position.y < fallYThreshold)
+            BeginFallReset();
     }
 
     private void FixedUpdate()
@@ -71,7 +86,14 @@ public class PlayerUprightAndShortcuts_AutoFallReset : MonoBehaviour
             return;
         }
 
-        if (suspended)
+        if (!startPoseCaptured)
+        {
+            startPoseCaptured = true;
+            startPosition = rb.position;
+            startRotation = Quaternion.Euler(0f, rb.rotation.eulerAngles.y, 0f);
+        }
+
+        if (suspended || fallResetActive)
         {
             tiltTimer = 0f;
             return;
@@ -87,19 +109,115 @@ public class PlayerUprightAndShortcuts_AutoFallReset : MonoBehaviour
             PerformAutoCorrectionStep();
     }
 
-    private void DoFallSafetyTeleport()
+    private void BeginFallReset()
     {
-        Vector3 current = rb.position;
-        rb.position = new Vector3(current.x, 0f, current.z);
-        rb.linearVelocity = Vector3.zero;
-        rb.angularVelocity = Vector3.zero;
+        fallResetActive = true;
+        isAutoCorrecting = false;
         tiltTimer = 0f;
 
+        if (!SceneTransitionManager.PlayRespawnTransition(CompleteFallReset))
+            CompleteFallReset();
+    }
+
+    private void CompleteFallReset()
+    {
+        if (rb == null)
+            return;
+
+        GetRespawnPose(out Vector3 position, out Quaternion rotation);
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+        ApplyPose(position, rotation);
+        Physics.SyncTransforms();
+
+        if (TryFindGroundY(position, out float groundY))
+            position.y = groundY + GetBottomOffset() + respawnHeightOffset;
+        else
+            position.y += respawnHeightOffset;
+
+        ApplyPose(position, rotation);
+        Physics.SyncTransforms();
+
+        TrailRenderer[] trails = GetComponentsInChildren<TrailRenderer>(true);
+        for (int i = 0; i < trails.Length; i++)
+            trails[i].Clear();
+
+        isAutoCorrecting = false;
+        tiltTimer = 0f;
+        correctionCooldownTimer = correctionRetriggerCooldown;
+        fallResetActive = false;
+    }
+
+    private void ApplyPose(Vector3 position, Quaternion rotation)
+    {
+        rb.position = position;
+        rb.rotation = rotation;
+        transform.SetPositionAndRotation(position, rotation);
+    }
+
+    private void GetRespawnPose(out Vector3 position, out Quaternion rotation)
+    {
+        if (lapCheck == null)
+            lapCheck = GetComponentInChildren<PelaajanKierrosTarkastus>(true);
+
+        if (lapCheck == null)
+            lapCheck = GetComponentInParent<PelaajanKierrosTarkastus>();
+
+        if (lapCheck != null && lapCheck.TryGetLastCheckpointPose(out position, out rotation))
+            return;
+
+        if (startPoseCaptured)
+        {
+            position = startPosition;
+            rotation = startRotation;
+            return;
+        }
+
+        position = new Vector3(rb.position.x, 0f, rb.position.z);
         Vector3 flatForward = new Vector3(transform.forward.x, 0f, transform.forward.z);
-        Quaternion uprightKeepHeading = flatForward.sqrMagnitude > 0.0001f
-            ? Quaternion.LookRotation(flatForward.normalized, Vector3.up)
-            : Quaternion.identity;
-        StartAutoCorrection(uprightKeepHeading);
+        rotation = flatForward.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(flatForward.normalized, Vector3.up) : Quaternion.identity;
+    }
+
+    private bool TryFindGroundY(Vector3 position, out float groundY)
+    {
+        groundY = position.y;
+        LayerMask mask = player != null ? player.groundMask : (LayerMask)~0;
+        Vector3 origin = position + Vector3.up * respawnGroundProbeUp;
+        int hitCount = Physics.RaycastNonAlloc(origin, Vector3.down, probeHits, respawnGroundProbeDistance, mask, QueryTriggerInteraction.Ignore);
+        float bestDistance = float.MaxValue;
+        bool found = false;
+
+        for (int i = 0; i < hitCount; i++)
+        {
+            RaycastHit hit = probeHits[i];
+            if (hit.collider == null || hit.collider.transform.IsChildOf(transform) || hit.collider.attachedRigidbody != null)
+                continue;
+
+            if (hit.distance < bestDistance)
+            {
+                bestDistance = hit.distance;
+                groundY = hit.point.y;
+                found = true;
+            }
+        }
+
+        return found;
+    }
+
+    private float GetBottomOffset()
+    {
+        Collider[] colliders = GetComponentsInChildren<Collider>();
+        float minY = float.MaxValue;
+
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            if (colliders[i] == null || colliders[i].isTrigger || !colliders[i].enabled)
+                continue;
+
+            minY = Mathf.Min(minY, colliders[i].bounds.min.y);
+        }
+
+        return minY == float.MaxValue ? 0.5f : Mathf.Max(0f, rb.position.y - minY);
     }
 
     private bool IsTiltedBeyondThreshold()

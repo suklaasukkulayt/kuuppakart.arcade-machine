@@ -39,6 +39,10 @@ public class PelaajanKierrosTarkastus : MonoBehaviour
 
     private bool isPlayer;
     private MeshRenderer[][] checkpointGlowRenderers;
+    private bool hasLastCheckpointPose;
+    private Vector3 lastCheckpointPosition;
+    private Quaternion lastCheckpointRotation = Quaternion.identity;
+    private Rigidbody poseBody;
 
     public int TotalCheckpointCount => visited != null ? visited.Length : Mathf.Max(0, checkpointCount);
 
@@ -179,9 +183,39 @@ public class PelaajanKierrosTarkastus : MonoBehaviour
         }
     }
 
+    public bool TryGetLastCheckpointPose(out Vector3 position, out Quaternion rotation)
+    {
+        position = lastCheckpointPosition;
+        rotation = lastCheckpointRotation;
+        return hasLastCheckpointPose;
+    }
+
+    private void RecordCheckpointPose()
+    {
+        if (!isPlayer)
+            return;
+
+        if (poseBody == null)
+            poseBody = GetComponentInParent<Rigidbody>();
+
+        Transform source = poseBody != null ? poseBody.transform : transform;
+        Vector3 flatForward = new Vector3(source.forward.x, 0f, source.forward.z);
+        if (flatForward.sqrMagnitude < 0.0001f)
+            return;
+
+        lastCheckpointPosition = poseBody != null ? poseBody.position : transform.position;
+        lastCheckpointRotation = Quaternion.LookRotation(flatForward.normalized, Vector3.up);
+        hasLastCheckpointPose = true;
+    }
+
     public void MarkVisited(int index)
     {
-        if (index < 0 || index >= visited.Length || visited[index])
+        if (index < 0 || index >= visited.Length)
+            return;
+
+        RecordCheckpointPose();
+
+        if (visited[index])
             return;
 
         int expected = 0;

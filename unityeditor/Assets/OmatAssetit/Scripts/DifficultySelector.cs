@@ -65,6 +65,7 @@ public class DifficultySelector : MonoBehaviour
         controls = KuuppaKartControls.EnsureInstance();
         EnsureDifficultyManager();
         currentFov = startingFov;
+        maxValue = Mathf.Min(maxValue, AIOpponentSpawner.MaxOpponents);
         aiCount = Mathf.Clamp(startValue, 1, maxValue);
         RefreshAll();
     }

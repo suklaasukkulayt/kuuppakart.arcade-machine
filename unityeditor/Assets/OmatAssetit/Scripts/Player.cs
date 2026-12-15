@@ -860,7 +860,7 @@ public class Player : MonoBehaviour
             return;
         }
 
-        if (autoCorrector != null && autoCorrector.IsAutoCorrecting)
+        if (autoCorrector != null && (autoCorrector.IsAutoCorrecting || autoCorrector.IsFallResetting))
         {
             forwardSpeed = 0f;
             intendedVelocity = Vector3.zero;

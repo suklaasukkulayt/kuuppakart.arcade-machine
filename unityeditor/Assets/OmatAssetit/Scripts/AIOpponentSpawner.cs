@@ -5,6 +5,8 @@ using UnityEngine;
 [DefaultExecutionOrder(-100)]
 public class AIOpponentSpawner : MonoBehaviour
 {
+    public const int MaxOpponents = 11;
+
     [Header("AI template and database")]
     [SerializeField] private AICar aiTemplate;
     [SerializeField] private CarDatabase carDatabase;
@@ -52,7 +54,7 @@ public class AIOpponentSpawner : MonoBehaviour
 
         int requested = DifficultyManager.Instance != null && DifficultyManager.Instance.SelectedAICount > 0 ? DifficultyManager.Instance.SelectedAICount : startValue;
         int minimum = DifficultyManager.Instance != null && DifficultyManager.Instance.SelectedDifficulty == Difficulty.Hard ? 2 : 1;
-        requested = Mathf.Clamp(requested, minimum, maxSpawnCount);
+        requested = Mathf.Clamp(requested, minimum, Mathf.Min(maxSpawnCount, MaxOpponents));
 
         List<CarDefinition> selectedCars = new List<CarDefinition>(requested);
         List<float> selectedCarRadii = new List<float>(requested);
