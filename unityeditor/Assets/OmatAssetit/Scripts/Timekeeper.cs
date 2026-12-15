@@ -439,8 +439,9 @@ public class Tuomari : MonoBehaviour
                 carName = carName.Substring(0, 22);
             string time = standing.hasFinished ? FormatTime(standing.finishTime) : GetInProgressLabel(standing.car);
             string line = (i + 1).ToString("00").PadRight(3) + carName.PadRight(22) + " " + time.PadLeft(9);
+            bool isPlayerRow = standing.car != null && standing.car.kind == CarKind.Player;
             builder.Append("<size=78%><mspace=0.52em>");
-            builder.Append(line);
+            builder.Append(isPlayerRow ? "<b><color=#FF2020>" + line + "</color></b>" : line);
             builder.AppendLine("</mspace></size>");
         }
         return builder.ToString();

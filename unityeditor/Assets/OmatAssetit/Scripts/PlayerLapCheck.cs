@@ -45,6 +45,7 @@ public class PelaajanKierrosTarkastus : MonoBehaviour
     private Rigidbody poseBody;
 
     public int TotalCheckpointCount => visited != null ? visited.Length : Mathf.Max(0, checkpointCount);
+    private bool IsRaceFinished => GameManager.Instance != null && GameManager.Instance.Phase == RacePhase.Finished;
 
     public int SequentialCheckpointCount
     {
@@ -233,7 +234,7 @@ public class PelaajanKierrosTarkastus : MonoBehaviour
             SetCheckpointGlow(index, false);
         }
 
-        if (!isPlayer)
+        if (!isPlayer || IsRaceFinished)
             return;
 
         if (index > expected)
