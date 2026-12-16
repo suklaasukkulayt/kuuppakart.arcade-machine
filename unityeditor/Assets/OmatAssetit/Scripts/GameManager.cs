@@ -15,10 +15,9 @@ public class GameManager : MonoBehaviour
 
     private static readonly string[] GameplayScenes =
     {
-        "Game",
         "KKartOG",
-        "KKartOG-Halloween",
         "Level2",
+        "Level3",
         "WeirdMountains"
     };
 

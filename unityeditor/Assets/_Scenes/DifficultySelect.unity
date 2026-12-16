@@ -2061,6 +2061,10 @@ MonoBehaviour:
     description: Here you are driving over a city and if you fall, you have to start
       again!
     sceneName: Level2
+  - displayName: <mark=#21345450>Turntable</mark>
+    image: {fileID: 21300000, guid: 5c3a5b071d3d5b2428801d7fd736ff92, type: 3}
+    description: 'Many turns, but also long straight roads. '
+    sceneName: Level3
   - displayName: <mark=#21345450>Green labyrinth</mark>
     image: {fileID: 21300000, guid: ea9e0c95c9f26484aa2a6af932c2cf0b, type: 3}
     description: 'Weird labyrinth with tight spaces. Tip: use a small car'
