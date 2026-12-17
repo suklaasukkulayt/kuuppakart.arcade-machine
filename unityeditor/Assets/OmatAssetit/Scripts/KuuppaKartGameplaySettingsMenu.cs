@@ -16,7 +16,8 @@ public sealed class KuuppaKartGameplaySettingsMenu : MonoBehaviour
         Freecam,
         Back,
         HideHud,
-        RetroMode
+        RetroMode,
+        PencilMode
     }
 
     [Serializable]
@@ -203,6 +204,9 @@ public sealed class KuuppaKartGameplaySettingsMenu : MonoBehaviour
             case EntryAction.RetroMode:
                 KuuppaKartRetroMode.CycleMode();
                 break;
+            case EntryAction.PencilMode:
+                settings.TogglePencilMode();
+                break;
             case EntryAction.Back:
                 ReturnToPauseMenu();
                 return;
@@ -250,6 +254,9 @@ public sealed class KuuppaKartGameplaySettingsMenu : MonoBehaviour
                     break;
                 case EntryAction.RetroMode:
                     entry.value.text = KuuppaKartRetroMode.CurrentModeName;
+                    break;
+                case EntryAction.PencilMode:
+                    entry.value.text = settings.PencilModeEnabled ? "ON" : "OFF";
                     break;
                 case EntryAction.ChangeSeason:
                     entry.value.text = settings.CurrentThemeName;

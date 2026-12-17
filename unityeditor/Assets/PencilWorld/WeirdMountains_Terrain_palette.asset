@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!28 &2800000
+Texture2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: WeirdMountains_Terrain_palette
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 4
+  m_Width: 16
+  m_Height: 14
+  m_CompleteImageSize: 896
+  m_MipsStripped: 0
+  m_TextureFormat: 4
+  m_MipCount: 1
+  m_IsReadable: 1
+  m_IsPreProcessed: 0
+  m_IgnoreMipmapLimit: 1
+  m_MipmapLimitGroupName: 
+  m_StreamingMipmaps: 0
+  m_StreamingMipmapsPriority: 0
+  m_VTOnly: 0
+  m_AlphaIsTransparency: 0
+  m_ImageCount: 1
+  m_TextureDimension: 2
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 0
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_LightmapFormat: 0
+  m_ColorSpace: 1
+  m_PlatformBlob: 
+  image data: 896
+  _typelessdata: 000000ff000033ff000066ff000099ff0000ccff0000ffff003300ff003333ff003366ff003399ff0033ccff0033ffff006600ff006633ff006666ff006699ff0066ccff0066ffff009900ff009933ff009966ff009999ff0099ccff0099ffff00cc00ff00cc33ff00cc66ff00cc99ff00ccccff00ccffff00ff00ff00ff33ff00ff66ff00ff99ff00ffccff00ffffff330000ff330033ff330066ff330099ff3300ccff3300ffff333300ff333333ff333366ff333399ff3333ccff3333ffff336600ff336633ff336666ff336699ff3366ccff3366ffff339900ff339933ff339966ff339999ff3399ccff3399ffff33cc00ff33cc33ff33cc66ff33cc99ff33ccccff33ccffff33ff00ff33ff33ff33ff66ff33ff99ff33ffccff33ffffff660000ff660033ff660066ff660099ff6600ccff6600ffff663300ff663333ff663366ff663399ff6633ccff6633ffff666600ff666633ff666666ff666699ff6666ccff6666ffff669900ff669933ff669966ff669999ff6699ccff6699ffff66cc00ff66cc33ff66cc66ff66cc99ff66ccccff66ccffff66ff00ff66ff33ff66ff66ff66ff99ff66ffccff66ffffff990000ff990033ff990066ff990099ff9900ccff9900ffff993300ff993333ff993366ff993399ff9933ccff9933ffff996600ff996633ff996666ff996699ff9966ccff9966ffff999900ff999933ff999966ff999999ff9999ccff9999ffff99cc00ff99cc33ff99cc66ff99cc99ff99ccccff99ccffff99ff00ff99ff33ff99ff66ff99ff99ff99ffccff99ffffffcc0000ffcc0033ffcc0066ffcc0099ffcc00ccffcc00ffffcc3300ffcc3333ffcc3366ffcc3399ffcc33ccffcc33ffffcc6600ffcc6633ffcc6666ffcc6699ffcc66ccffcc66ffffcc9900ffcc9933ffcc9966ffcc9999ffcc99ccffcc99ffffcccc00ffcccc33ffcccc66ffcccc99ffccccccffccccffffccff00ffccff33ffccff66ffccff99ffccffccffccffffffff0000ffff0033ffff0066ffff0099ffff00ccffff00ffffff3300ffff3333ffff3366ffff3399ffff33ccffff33ffffff6600ffff6633ffff6666ffff6699ffff66ccffff66ffffff9900ffff9933ffff9966ffff9999ffff99ccffff99ffffffcc00ffffcc33ffffcc66ffffcc99ffffccccffffccffffffff00ffffff33ffffff66ffffff99ffffffccffffffffffdeb880ff333338ff808080ff808080ff808080ff808080ff808080ff808080ff
+  m_StreamData:
+    serializedVersion: 2
+    offset: 0
+    size: 0
+    path: 

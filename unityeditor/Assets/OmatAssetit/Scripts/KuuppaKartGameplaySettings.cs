@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using System.Collections.Generic;
 
 public sealed class KuuppaKartGameplaySettings : MonoBehaviour
 {
@@ -36,6 +37,7 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
     private const string TerrainKey = "KuuppaKart_Gameplay_RemoveTerrain";
     private const string LookBackKey = "KuuppaKart_Gameplay_DisableLookBackAnimation";
     private const string ThemeKey = "KuuppaKart_Gameplay_Theme";
+    private const string PencilModeKey = "KuuppaKart_Gameplay_PencilMode";
     private bool applySceneEffects;
     private static int lookBackCache = -1;
     private static bool lookBackAnimationDisabled { get { if (lookBackCache < 0) lookBackCache = PlayerPrefs.GetInt(LookBackKey, 0); return lookBackCache != 0; } set { lookBackCache = value ? 1 : 0; } }
@@ -73,6 +75,7 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
     private bool defaultSunEnabled;
     private Color defaultSunColor;
     private float defaultSunIntensity;
+    private GameObject[] pencilRoots;
 
     public bool NightEnabled => PlayerPrefs.GetInt(NightKey, 0) != 0;
     public bool NightActive
@@ -86,6 +89,7 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
     public bool TerrainRemoved => PlayerPrefs.GetInt(TerrainKey, 0) != 0;
     public bool LookBackAnimationDisabled => lookBackAnimationDisabled;
     public bool FreecamEnabled => freecam != null && freecam.IsActive;
+    public bool PencilModeEnabled => PlayerPrefs.GetInt(PencilModeKey, 0) != 0;
 
     public string CurrentThemeName
     {
@@ -116,6 +120,7 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
 
         CaptureSceneDefaults();
         CacheTerrainStates();
+        CachePencilRoots();
         ApplyAll();
     }
 
@@ -186,6 +191,15 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
         PlayerPrefs.Save();
     }
 
+    public void TogglePencilMode()
+    {
+        PlayerPrefs.SetInt(PencilModeKey, PencilModeEnabled ? 0 : 1);
+        PlayerPrefs.Save();
+
+        if (applySceneEffects)
+            ApplyPencilMode();
+    }
+
     public void ToggleFreecam()
     {
         if (freecam == null)
@@ -209,6 +223,7 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
     private void ApplyAll()
     {
         ApplyTerrain();
+        ApplyPencilMode();
         ApplyTheme();
     }
 
@@ -223,6 +238,40 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
                 terrains[i].enabled = TerrainRemoved ? false : terrainOriginalEnabled[i];
             if (terrainColliders != null && i < terrainColliders.Length && terrainColliders[i] != null)
                 terrainColliders[i].enabled = TerrainRemoved ? false : colliderOriginalEnabled[i];
+        }
+    }
+
+    private void CachePencilRoots()
+    {
+        Scene activeScene = SceneManager.GetActiveScene();
+        List<GameObject> roots = new List<GameObject>();
+
+        foreach (GameObject sceneRoot in activeScene.GetRootGameObjects())
+        {
+            Transform[] transforms = sceneRoot.GetComponentsInChildren<Transform>(true);
+
+            for (int i = 0; i < transforms.Length; i++)
+            {
+                Transform candidate = transforms[i];
+                if (candidate.name == "Pencils" && candidate.GetComponentInChildren<LODGroup>(true) != null)
+                {
+                    roots.Add(candidate.gameObject);
+                }
+            }
+        }
+        pencilRoots = roots.ToArray();
+    }
+
+    private void ApplyPencilMode()
+    {
+        if (pencilRoots == null)
+            CachePencilRoots();
+
+        bool enabled = PencilModeEnabled;
+        for (int i = 0; i < pencilRoots.Length; i++)
+        {
+            if (pencilRoots[i] != null)
+                pencilRoots[i].SetActive(enabled);
         }
     }
 
