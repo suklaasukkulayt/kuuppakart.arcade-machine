@@ -50,6 +50,11 @@ public class PlayerCarStatsApplier : MonoBehaviour
         else body.mass = car.rigidbodyMass;
         ApplyVisual(car);
 
+        PlayerEngineSound engineSound = GetComponent<PlayerEngineSound>();
+        if (engineSound == null)
+            engineSound = gameObject.AddComponent<PlayerEngineSound>();
+        engineSound.SetCar(car.enginePitch, car.engineVolume, car.engineSound);
+
         if (hasOriginalBounds && activeVisual != null && GetLocalBounds(activeVisual.transform, out Bounds newBounds))
         {
             FitCameras(newBounds);

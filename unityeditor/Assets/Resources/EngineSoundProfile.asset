@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8160cfca281dd86408ed4dba06317809, type: 3}
+  m_Name: EngineSoundProfile
+  m_EditorClassIdentifier: Assembly-CSharp::EngineSoundProfile
+  layers:
+  - onThrottle: {fileID: 8300000, guid: 24a4640fd89b6f3478a77adffa92c43c, type: 3}
+    offThrottle: {fileID: 0}
+    rpm: 6000
+  - onThrottle: {fileID: 8300000, guid: d86b9bf564996e1499084b3e79b13d81, type: 3}
+    offThrottle: {fileID: 0}
+    rpm: 3500
+  - onThrottle: {fileID: 8300000, guid: 9b3536029aafa294b93a51eb4431794e, type: 3}
+    offThrottle: {fileID: 8300000, guid: a12abb1ce0b772742975f375af991143, type: 3}
+    rpm: 1000
+  volume: 0.8
+  coastVolume: 0.45
+  idleRpm: 1000
+  maxRpm: 7000
+  gearCount: 5
+  rpmRiseSpeed: 6000
+  rpmFallSpeed: 3500
+  driftLoop: {fileID: 8300000, guid: 0bd2031f57a869a43b10004ddc6f5c74, type: 3}
+  driftVolume: 1
+  driftFadeInTime: 0.15
+  driftFadeOutTime: 0.25
+  driftMinPitch: 0.9
+  driftMaxPitch: 1.2
+  driftNeedsGround: 1
+  defaultMusicVolume: 0.7
+  defaultSfxVolume: 0.25
+  minPitch: 0.6
+  maxPitch: 1.8

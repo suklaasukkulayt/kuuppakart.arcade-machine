@@ -22,7 +22,8 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
         FpsCounter = 8,
         Back = 9,
         Controls = 10,
-        Gameplay = 11
+        Gameplay = 11,
+        Audio = 12
     }
 
     public enum ControlsEntryAction
@@ -66,6 +67,7 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
     [SerializeField] private MenuEntry[] settingsEntries;
     [SerializeField] private ControlsEntry[] controlsEntries;
     [SerializeField] private KuuppaKartGameplaySettingsMenu gameplaySettingsMenu;
+    [SerializeField] private KuuppaKartAudioSettingsMenu audioMenu;
     [SerializeField] private GameObject startScreenButtonsRoot;
     [SerializeField] private KuuppaKartHUDVisibility hudVisibility;
 
@@ -108,6 +110,8 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
     private static readonly string[] PresetNames = { "Potato", "Low", "Balanced", "High" };
 
     public bool IsOpen => menuOpen;
+    private bool AudioOpen => audioMenu != null && audioMenu.IsOpen;
+    private bool SubMenuOpen => AudioOpen || (gameplaySettingsMenu != null && gameplaySettingsMenu.IsOpen);
     public bool SelectedController => selectedController;
 
     private void Awake()
@@ -127,6 +131,9 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
 
         if (gameplaySettingsMenu == null)
             gameplaySettingsMenu = GetComponent<KuuppaKartGameplaySettingsMenu>();
+
+        if (audioMenu == null)
+            audioMenu = GetComponent<KuuppaKartAudioSettingsMenu>();
 
         CacheMenuButtons();
 
@@ -153,8 +160,7 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
         if (controlsPanel != null)
             controlsPanel.SetActive(false);
 
-        if (gameplaySettingsMenu != null)
-            gameplaySettingsMenu.Close();
+        CloseSubMenus();
 
         ApplyMouseInput();
         Time.timeScale = 1f;
@@ -262,7 +268,7 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
         if (controls.IsRebinding)
             return;
 
-        if (gameplaySettingsMenu != null && gameplaySettingsMenu.IsOpen)
+        if (SubMenuOpen)
             return;
 
         if (controls.MenuBackPressed)
@@ -388,7 +394,7 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
 
     private void HandleMenuHover(int index)
     {
-        if (!menuOpen || controlsOpen || (gameplaySettingsMenu != null && gameplaySettingsMenu.IsOpen) || !PointerMenuInputEnabled)
+        if (!menuOpen || controlsOpen || SubMenuOpen || !PointerMenuInputEnabled)
             return;
 
         if (settingsOpen)
@@ -450,6 +456,7 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
     public void OpenSettingsFromStartScreen() => OpenStartScreenPanel(ShowSettings);
     public void OpenControlsFromStartScreen() => OpenStartScreenPanel(ShowControls);
     public void OpenGameplaySettingsFromStartScreen() => OpenStartScreenPanel(ShowGameplaySettings);
+    public void OpenAudioSettingsFromStartScreen() => OpenStartScreenPanel(ShowAudioSettings);
 
     private void OpenStartScreenPanel(Action openPanel)
     {
@@ -474,9 +481,7 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
 
     private void ResumeGame()
     {
-        if (gameplaySettingsMenu != null)
-            gameplaySettingsMenu.Close();
-
+        CloseSubMenus();
         menuRoot.SetActive(false);
         SetMenuButtonsVisible(false);
         menuOpen = false;
@@ -497,6 +502,7 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
         }
 
         bool returnedFromGameplay = gameplaySettingsMenu != null && gameplaySettingsMenu.IsOpen;
+        bool returnedFromAudio = AudioOpen;
         bool returnedFromControls = controlsOpen;
         editingSetting = false;
         settingsOpen = false;
@@ -504,11 +510,9 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
         settingsPanel.SetActive(false);
         if (controlsPanel != null)
             controlsPanel.SetActive(false);
-        if (gameplaySettingsMenu != null)
-            gameplaySettingsMenu.Close();
-
+        CloseSubMenus();
         mainPanel.SetActive(true);
-        MenuAction returnAction = returnedFromGameplay ? MenuAction.Gameplay : returnedFromControls ? MenuAction.Controls : MenuAction.Settings;
+        MenuAction returnAction = returnedFromAudio ? MenuAction.Audio : returnedFromGameplay ? MenuAction.Gameplay : returnedFromControls ? MenuAction.Controls : MenuAction.Settings;
         int target = FindActionIndex(mainEntries, returnAction);
         if (target >= 0)
             mainSelection = target;
@@ -520,22 +524,54 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
         ShowMainMenu();
     }
 
+    public void ReturnFromAudioSettings()
+    {
+        ShowMainMenu();
+    }
+
+    private void CloseSubMenus()
+    {
+        if (gameplaySettingsMenu != null)
+            gameplaySettingsMenu.Close();
+        if (audioMenu != null)
+            audioMenu.Close();
+    }
+
+    private void ShowAudioSettings()
+    {
+        if (audioMenu == null)
+            return;
+
+        settingsOpen = false;
+        controlsOpen = false;
+        editingSetting = false;
+        mainPanel.SetActive(false);
+        settingsPanel.SetActive(false);
+
+        if (controlsPanel != null)
+            controlsPanel.SetActive(false);
+
+        if (gameplaySettingsMenu != null)
+            gameplaySettingsMenu.Close();
+
+        audioMenu.Open();
+        RefreshHighlights();
+    }
+
     private void ShowMainPanelOnly()
     {
         mainPanel.SetActive(true);
         settingsPanel.SetActive(false);
         if (controlsPanel != null)
             controlsPanel.SetActive(false);
-        if (gameplaySettingsMenu != null)
-            gameplaySettingsMenu.Close();
+        CloseSubMenus();
     }
 
     private void ShowSettings()
     {
         if (controlsPanel != null)
             controlsPanel.SetActive(false);
-        if (gameplaySettingsMenu != null)
-            gameplaySettingsMenu.Close();
+        CloseSubMenus();
         settingsOpen = true;
         controlsOpen = false;
         editingSetting = false;
@@ -557,8 +593,7 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
             return;
         }
 
-        if (gameplaySettingsMenu != null)
-            gameplaySettingsMenu.Close();
+        CloseSubMenus();
         settingsOpen = false;
         controlsOpen = true;
         editingSetting = false;
@@ -602,8 +637,7 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
             return;
         }
 
-        if (gameplaySettingsMenu != null)
-            gameplaySettingsMenu.Close();
+        CloseSubMenus();
 
         menuOpen = false;
         settingsOpen = false;
@@ -737,6 +771,10 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
 
                 case MenuAction.Gameplay:
                     ShowGameplaySettings();
+                    break;
+
+                case MenuAction.Audio:
+                    ShowAudioSettings();
                     break;
 
                 case MenuAction.Quit:
@@ -1087,7 +1125,7 @@ public sealed class KuuppaKartPauseMenu : MonoBehaviour
 
     private void RefreshHighlights()
     {
-        bool gameplayOpen = gameplaySettingsMenu != null && gameplaySettingsMenu.IsOpen;
+        bool gameplayOpen = SubMenuOpen;
 
         RefreshEntryHighlights(mainEntries, !settingsOpen && !controlsOpen && !gameplayOpen && menuOpen, mainSelection);
         RefreshEntryHighlights(settingsEntries, settingsOpen && menuOpen, settingsSelection);

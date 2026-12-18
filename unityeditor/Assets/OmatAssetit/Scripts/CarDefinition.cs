@@ -50,6 +50,11 @@ public class CarDefinition : ScriptableObject
     [Header("Physics")]
     [Min(0.01f)] public float rigidbodyMass = 1f;
 
+    [Header("Engine sound")]
+    [Min(0.1f)] public float enginePitch = 1f;
+    [Range(0f, 1f)] public float engineVolume = 1f;
+    public EngineSoundProfile engineSound;
+
     [Header("Minimap")]
     public bool overrideMinimapColor;
     public Color minimapColor = Color.white;

@@ -250,6 +250,8 @@ public class Player : MonoBehaviour
         autoCorrector = GetComponent<PlayerUprightAndShortcuts_AutoFallReset>();
         controls = KuuppaKartControls.EnsureInstance();
         stepAssist = GetComponent<CarStepAssist>();
+        if (GetComponent<PlayerEngineSound>() == null)
+            gameObject.AddComponent<PlayerEngineSound>();
 
         if (DifficultyManager.Instance != null && DifficultyManager.Instance.SelectedDifficulty == Difficulty.Hard)
             baseSpeed *= hardModeSpeedMultiplier;

@@ -131,6 +131,12 @@ public class StartMenuManager : MonoBehaviour
             settingsMenu.OpenGameplaySettingsFromStartScreen();
     }
 
+    public void OpenAudioSettings()
+    {
+        if (SceneManager.GetActiveScene().name == "StartScreen" && settingsMenu != null)
+            settingsMenu.OpenAudioSettingsFromStartScreen();
+    }
+
     public void OpenSettings()
     {
         OpenVideoSettings();
