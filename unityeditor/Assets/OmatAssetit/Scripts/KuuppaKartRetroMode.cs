@@ -167,6 +167,16 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
         requestedHeight = Heights[mode];
         requestedWidth = CalculateWidth(requestedHeight, originalDisplayAspect);
 
+        if (Application.platform == RuntimePlatform.WebGLPlayer)
+        {
+            useRenderTextureFallback = true;
+            resolutionWaitFrames = 0;
+            Camera camera = FindGameplayCamera();
+            if (camera != null)
+                AttachCamera(camera);
+            return;
+        }
+
         FullScreenMode requestedFullscreenMode = originalFullscreenMode;
         if (requestedFullscreenMode == FullScreenMode.ExclusiveFullScreen && Application.platform != RuntimePlatform.WindowsPlayer)
             requestedFullscreenMode = FullScreenMode.FullScreenWindow;
@@ -544,7 +554,8 @@ public sealed class KuuppaKartRetroMode : MonoBehaviour
 
         if (restoreScreen && originalScreenCaptured)
         {
-            Screen.SetResolution(originalScreenWidth, originalScreenHeight, originalFullscreenMode);
+            if (Application.platform != RuntimePlatform.WebGLPlayer)
+                Screen.SetResolution(originalScreenWidth, originalScreenHeight, originalFullscreenMode);
             originalScreenCaptured = false;
         }
     }
