@@ -51,6 +51,8 @@ public class Speedometer : MonoBehaviour
     TextMeshProUGUI driftText;
     float shownSpeed01;
     float radius;
+    int lastShownSpeed = -1;
+    bool lastReverse;
 
     void Start()
     {
@@ -144,12 +146,10 @@ public class Speedometer : MonoBehaviour
         Color arcColor = Color.Lerp(speedColor, speedFastColor, Mathf.InverseLerp(0.5f, 1f, shownSpeed01));
         if (boosted) arcColor = boostActiveColor;
         speedArc.color = arcColor;
-
         float angle = StartAngle - SweepAngle * shownSpeed01;
         needle.localRotation = Quaternion.Euler(0f, 0f, angle);
-
         int shown = Mathf.RoundToInt(shownSpeed01 * maxDisplaySpeed);
-        speedText.text = reverse ? "R " + shown : shown.ToString();
+        if (shown != lastShownSpeed || reverse != lastReverse) { lastShownSpeed = shown; lastReverse = reverse; speedText.text = reverse ? "R " + shown : shown.ToString(); }
         speedText.color = boosted || player.IsDriftBoosted ? boostActiveColor : Color.white;
 
         if (boosted)

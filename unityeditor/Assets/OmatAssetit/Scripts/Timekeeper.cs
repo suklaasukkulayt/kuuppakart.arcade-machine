@@ -114,7 +114,7 @@ public class Tuomari : MonoBehaviour
             float elapsed = winnerDeclared ? finalRaceTime : Time.time - raceStartTime;
             if (raceTimeHudText != null)
                 raceTimeHudText.text = FormatTime(elapsed);
-            raceTimeHudRefreshTimer = 0.01f;
+            raceTimeHudRefreshTimer = 0.05f;
         }
 
         if (!winnerDeclared && GameManager.Instance != null && GameManager.Instance.Phase == RacePhase.Racing)

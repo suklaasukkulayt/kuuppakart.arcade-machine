@@ -27,9 +27,7 @@ public static class KuuppaKartGraphicsSettings
     public static int FrameRateLimit => PlayerPrefs.GetInt(FrameRateKey, 60);
     public static bool VSyncEnabled => PlayerPrefs.GetInt(VSyncKey, 0) != 0;
     public static bool FpsCounterEnabled => PlayerPrefs.GetInt(FpsCounterKey, 0) != 0;
-    public static bool FullscreenEnabled => PlayerPrefs.HasKey(FullscreenKey)
-        ? PlayerPrefs.GetInt(FullscreenKey, 0) != 0
-        : Screen.fullScreen;
+    public static bool FullscreenEnabled => PlayerPrefs.HasKey(FullscreenKey) ? PlayerPrefs.GetInt(FullscreenKey, 0) != 0 : Screen.fullScreen;
     public static int SavedResolutionWidth => PlayerPrefs.GetInt(ResolutionWidthKey, 0);
     public static int SavedResolutionHeight => PlayerPrefs.GetInt(ResolutionHeightKey, 0);
 
@@ -46,7 +44,6 @@ public static class KuuppaKartGraphicsSettings
     public static void ApplySavedSettingsOnStartup()
     {
         ApplyPresetInternal(CurrentPreset);
-
         int width = SavedResolutionWidth;
         int height = SavedResolutionHeight;
         bool hasSavedScreenMode = PlayerPrefs.HasKey(FullscreenKey);
@@ -59,11 +56,9 @@ public static class KuuppaKartGraphicsSettings
                 width = Mathf.Max(640, Screen.width);
                 height = Mathf.Max(480, Screen.height);
             }
-
             FullScreenMode mode = FullscreenEnabled ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.Windowed;
             Screen.SetResolution(width, height, mode);
         }
-
         ApplyFrameRateAndVSync();
         QualitySettings.maxQueuedFrames = 2;
     }
@@ -91,7 +86,6 @@ public static class KuuppaKartGraphicsSettings
 
         if (!isValid)
             limit = 60;
-
         PlayerPrefs.SetInt(FrameRateKey, limit);
         PlayerPrefs.Save();
         ApplyFrameRateAndVSync();
@@ -135,8 +129,13 @@ public static class KuuppaKartGraphicsSettings
 
     private static void ApplyFrameRateAndVSync()
     {
+    #if UNITY_WEBGL && !UNITY_EDITOR
+        QualitySettings.vSyncCount = 1;
+        Application.targetFrameRate = -1;
+    #else
         QualitySettings.vSyncCount = VSyncEnabled ? 1 : 0;
         Application.targetFrameRate = FrameRateLimit;
+    #endif
     }
 
     private static void ApplyPresetInternal(int preset)

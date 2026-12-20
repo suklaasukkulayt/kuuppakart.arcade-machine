@@ -69,6 +69,9 @@ public class Minimap : MonoBehaviour
     private float halfHeight;
     private int minimapLayer;
     private bool initialized;
+    private float nextMarkerRefresh;
+    private float nextCameraScan;
+    private float nextMapRender;
 
     private void Start()
     {
@@ -486,59 +489,48 @@ public class Minimap : MonoBehaviour
         bool isAIMarker = markerName == "AI Minimap Dot";
         GameObject markerObject = new GameObject(markerName, typeof(RectTransform));
         markerObject.transform.SetParent(mapImage.transform, false);
-
         RectTransform markerRect = markerObject.GetComponent<RectTransform>();
         markerRect.anchorMin = new Vector2(0.5f, 0.5f);
         markerRect.anchorMax = new Vector2(0.5f, 0.5f);
         markerRect.pivot = new Vector2(0.5f, 0.5f);
         markerRect.sizeDelta = Vector2.one * markerSize * 2.2f;
-
         GameObject glowObject = new GameObject("Glow", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         glowObject.transform.SetParent(markerRect, false);
-
         RectTransform glowRect = glowObject.GetComponent<RectTransform>();
         glowRect.anchorMin = Vector2.zero;
         glowRect.anchorMax = Vector2.one;
         glowRect.offsetMin = Vector2.zero;
         glowRect.offsetMax = Vector2.zero;
-
         Image glowImage = glowObject.GetComponent<Image>();
         glowImage.sprite = glowSprite;
         glowImage.color = new Color(color.r, color.g, color.b, 0.9f);
         glowImage.raycastTarget = false;
         GameObject ringObject = new GameObject(isAIMarker ? "AI Black Border" : "White Ring", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         ringObject.transform.SetParent(markerRect, false);
-
         RectTransform ringRect = ringObject.GetComponent<RectTransform>();
         ringRect.anchorMin = new Vector2(0.5f, 0.5f);
         ringRect.anchorMax = new Vector2(0.5f, 0.5f);
         ringRect.pivot = new Vector2(0.5f, 0.5f);
         float coreSize = markerSize * 0.72f;
         ringRect.sizeDelta = Vector2.one * (coreSize + (isAIMarker ? aiBorderThickness * 2f : markerSize * 0.3f));
-
         Image ringImage = ringObject.GetComponent<Image>();
         ringImage.sprite = markerSprite;
         ringImage.color = isAIMarker ? Color.black : Color.white;
         ringImage.raycastTarget = false;
-
         GameObject coreObject = new GameObject("Marker Core", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         coreObject.transform.SetParent(markerRect, false);
-
         RectTransform coreRect = coreObject.GetComponent<RectTransform>();
         coreRect.anchorMin = new Vector2(0.5f, 0.5f);
         coreRect.anchorMax = new Vector2(0.5f, 0.5f);
         coreRect.pivot = new Vector2(0.5f, 0.5f);
         coreRect.sizeDelta = Vector2.one * coreSize;
-
         Image coreImage = coreObject.GetComponent<Image>();
         coreImage.sprite = markerSprite;
         coreImage.color = color;
         coreImage.raycastTarget = false;
-
         glowObject.transform.SetAsFirstSibling();
         ringObject.transform.SetSiblingIndex(1);
         coreObject.transform.SetAsLastSibling();
-
         carMarkers.Add(target, markerRect);
         markerRect.SetAsLastSibling();
     }
@@ -548,11 +540,11 @@ public class Minimap : MonoBehaviour
         if (!initialized || mapImage == null)
             return;
 
-        if (Time.frameCount % 60 == 0)
-            ExcludeMinimapLayerFromOtherCameras();
-
-        if (Time.frameCount % 30 == 0)
-            RefreshCarMarkers();
+        if (Time.unscaledTime >= nextMarkerRefresh) { nextMarkerRefresh = Time.unscaledTime + 3f; RefreshCarMarkers(); }
+        if (Time.unscaledTime >= nextCameraScan) { nextCameraScan = Time.unscaledTime + 10f; ExcludeMinimapLayerFromOtherCameras(); }
+        bool renderMapNow = Time.unscaledTime >= nextMapRender;
+        mapCamera.enabled = renderMapNow;
+        if (renderMapNow) nextMapRender = Time.unscaledTime + 1f;
 
         Rect rect = mapImage.rectTransform.rect;
 
