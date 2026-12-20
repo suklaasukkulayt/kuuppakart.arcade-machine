@@ -20,10 +20,14 @@ public static class KuuppaKartGraphicsSettings
     private const string ResolutionWidthKey = "KuuppaKart_ResolutionWidth";
     private const string ResolutionHeightKey = "KuuppaKart_ResolutionHeight";
     private const string FpsCounterKey = "KuuppaKart_FpsCounterEnabled";
-
     private static readonly int[] FrameRateOptions = { 30, 45, 60, 90, 120, -1 };
 
-    public static int CurrentPreset => Mathf.Clamp(PlayerPrefs.GetInt(PresetKey, (int)GraphicsPreset.High), 0, 3);
+    #if UNITY_WEBGL && !UNITY_EDITOR
+        private const int DefaultPreset = (int)GraphicsPreset.Balanced;
+    #else
+        private const int DefaultPreset = (int)GraphicsPreset.High;
+    #endif
+    public static int CurrentPreset => Mathf.Clamp(PlayerPrefs.GetInt(PresetKey, DefaultPreset), 0, 3);
     public static int FrameRateLimit => PlayerPrefs.GetInt(FrameRateKey, 60);
     public static bool VSyncEnabled => PlayerPrefs.GetInt(VSyncKey, 0) != 0;
     public static bool FpsCounterEnabled => PlayerPrefs.GetInt(FpsCounterKey, 0) != 0;
@@ -142,7 +146,11 @@ public static class KuuppaKartGraphicsSettings
     {
         preset = Mathf.Clamp(preset, 0, 3);
         bool useMobileProfile = preset == (int)GraphicsPreset.Potato || preset == (int)GraphicsPreset.Low;
-        string preferredQualityName = useMobileProfile ? "Mobile" : "Desktop";
+        #if UNITY_WEBGL && !UNITY_EDITOR
+            string preferredQualityName = useMobileProfile ? "Mobile" : "WebGL";
+        #else
+            string preferredQualityName = useMobileProfile ? "Mobile" : "Desktop";
+        #endif
         int qualityIndex = FindQualityIndex(preferredQualityName);
 
         if (qualityIndex < 0 && QualitySettings.names.Length > 0)
@@ -195,7 +203,7 @@ public static class KuuppaKartGraphicsSettings
                 QualitySettings.realtimeReflectionProbes = false;
                 break;
             case GraphicsPreset.High:
-                ConfigureUrp(urp, 1.0f, true, true, true, 2, 50f);
+                ConfigureUrp(urp, 1.0f, true, true, false, 2, 50f);
                 QualitySettings.shadows = UnityEngine.ShadowQuality.All;
                 QualitySettings.shadowDistance = 50f;
                 QualitySettings.shadowResolution = UnityEngine.ShadowResolution.High;
@@ -223,7 +231,11 @@ public static class KuuppaKartGraphicsSettings
     {
         if (urp == null)
             return;
-
+        #if UNITY_WEBGL && !UNITY_EDITOR
+            hdr = false;
+            opaqueTexture = false;
+            if (renderScale > 0.85f) renderScale = 1f;
+        #endif
         urp.renderScale = renderScale;
         urp.supportsHDR = hdr;
         urp.supportsCameraDepthTexture = depthTexture;

@@ -52,6 +52,7 @@ public class KuuppaKartCulling : MonoBehaviour
     {
         Rescan();
         ApplyPropLayerCulling();
+        ApplyTerrainLimits();
     }
 
     private void ApplyPropLayerCulling()
@@ -68,6 +69,11 @@ public class KuuppaKartCulling : MonoBehaviour
         cam.layerCullSpherical = true;
     }
 
+    private void ApplyTerrainLimits()
+    {
+        foreach (Terrain terrain in Terrain.activeTerrains) { terrain.treeDistance = Mathf.Min(terrain.treeDistance, 300f); terrain.detailObjectDistance = Mathf.Min(terrain.detailObjectDistance, 60f); terrain.heightmapPixelError = Mathf.Max(terrain.heightmapPixelError, 8f); }
+    }
+
     private Camera GetCamera()
     {
         if (targetCamera != null && targetCamera.isActiveAndEnabled)
@@ -80,10 +86,8 @@ public class KuuppaKartCulling : MonoBehaviour
         nextRescanTime = Time.time + rescanInterval;
         GameObject player = GameObject.FindWithTag("Player");
         playerTransform = player != null ? player.transform : null;
-
         effects.Clear();
         effects.AddRange(FindObjectsByType<AICarEffects>(FindObjectsSortMode.None));
-
         animators.Clear();
         Animator[] found = FindObjectsByType<Animator>(FindObjectsSortMode.None);
         for (int i = 0; i < found.Length; i++)
