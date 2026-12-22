@@ -11,7 +11,7 @@ public sealed class KuuppaKartAudioRouter : MonoBehaviour
     }
 
     private const float MusicClipSeconds = 30f;
-    private const float ScanInterval = 0.5f;
+    private const float ScanInterval = 3f;
 
     private static KuuppaKartAudioRouter instance;
 

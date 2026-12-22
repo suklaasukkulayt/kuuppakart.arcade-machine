@@ -540,11 +540,11 @@ public class Minimap : MonoBehaviour
         if (!initialized || mapImage == null)
             return;
 
-        if (Time.unscaledTime >= nextMarkerRefresh) { nextMarkerRefresh = Time.unscaledTime + 3f; RefreshCarMarkers(); }
-        if (Time.unscaledTime >= nextCameraScan) { nextCameraScan = Time.unscaledTime + 10f; ExcludeMinimapLayerFromOtherCameras(); }
+        if (Time.unscaledTime >= nextMarkerRefresh) { nextMarkerRefresh = Time.unscaledTime + 10f; RefreshCarMarkers(); }
+        if (Time.unscaledTime >= nextCameraScan) { nextCameraScan = Time.unscaledTime + 30f; ExcludeMinimapLayerFromOtherCameras(); }
         bool renderMapNow = Time.unscaledTime >= nextMapRender;
         mapCamera.enabled = renderMapNow;
-        if (renderMapNow) nextMapRender = Time.unscaledTime + 1f;
+        if (renderMapNow) nextMapRender = Time.unscaledTime + 15f;
 
         Rect rect = mapImage.rectTransform.rect;
 

@@ -37,7 +37,7 @@ public sealed class KuuppaKartFpsCounter : MonoBehaviour
         float fps = frameCount / Mathf.Max(elapsed, 0.0001f);
         int shownFps = Mathf.RoundToInt(fps);
         int threshold = GetFpsThreshold();
-        bool belowTarget = threshold > 0 && fps < threshold;
+        bool belowTarget = threshold > 0 && fps < threshold - 3f;
 
         counterText.text = "FPS: " + shownFps;
         counterText.color = belowTarget ? lowFpsColor : normalColor;

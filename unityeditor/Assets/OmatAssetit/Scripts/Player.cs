@@ -1087,28 +1087,6 @@ public class Player : MonoBehaviour
                 lastWrittenYaw = Mathf.Atan2(writtenForward.x, writtenForward.z) * Mathf.Rad2Deg;
         }
         rb.MoveRotation(rot);
-
-        if (showGroundDebug)
-            UpdateGroundDebug(grounded);
-    }
-
-    private void UpdateGroundDebug(bool grounded)
-    {
-        if (grounded != debugPrevGrounded)
-        {
-            debugGroundFlips++;
-            debugPrevGrounded = grounded;
-        }
-
-        if (Time.time - debugWindowStart < 1f)
-            return;
-
-        debugText = "grounded flips/s: " + debugGroundFlips + "\nmax physics yaw noise: " + debugYawDevMax.ToString("F2") + " deg" + "\nmax physics tilt noise: " + debugTiltDevMax.ToString("F2") + " deg" + "\nblocked speed cuts/s: " + debugBlockedCuts + " (last ratio " + debugLastRatio.ToString("F2") + ")" + "\nvertical speed: " + rb.linearVelocity.y.ToString("F3") + "\nspeed: " + forwardSpeed.ToString("F1");
-        debugGroundFlips = 0;
-        debugBlockedCuts = 0;
-        debugYawDevMax = 0f;
-        debugTiltDevMax = 0f;
-        debugWindowStart = Time.time;
     }
 
     private void OnGUI()

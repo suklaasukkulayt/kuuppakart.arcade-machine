@@ -15,7 +15,7 @@ public class KuuppaKartCulling : MonoBehaviour
 
     [Header("Update")]
     [Min(0.05f)] public float updateInterval = 0.25f;
-    [Min(10f)] public float rescanInterval = 5f;
+    [Min(10f)] public float rescanInterval = 60f;
 
     [Header("Prop layer distance culling (optional)")]
     public string propLayerName = "Props";
