@@ -145,6 +145,11 @@ public class AIOpponentSpawner : MonoBehaviour
         }
 
         SettleSpawnedCars(carInstances);
+        RubberBanding rubberBanding = GetComponent<RubberBanding>();
+        if (rubberBanding == null)
+            rubberBanding = gameObject.AddComponent<RubberBanding>();
+        if (players.Length > 0 && players[0] != null)
+            rubberBanding.Setup(route, players[0].transform, carInstances);
     }
 
     private void SettleSpawnedCars(List<AICar> cars)

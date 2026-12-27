@@ -19,6 +19,11 @@ public class AICar : MonoBehaviour
     [Min(0f)] public float lookAheadPerSpeed = 0.25f;
     [Range(0.4f, 1f)] public float cornerSpeedMultiplier = 0.72f;
 
+    [Header("Rubber banding")]
+    [Min(0.01f)] public float rubberBandChangeRate = 0.2f;
+    private float rubberBand = 1f;
+    public float RubberBandTarget { get; set; } = 1f;
+
     [Header("Driving variation")]
     [Min(0f)] public float maxLaneOffset = 1.1f;
     [Min(0f)] public float laneWanderAmount = 0.3f;
@@ -232,6 +237,8 @@ public class AICar : MonoBehaviour
         driftAngle = 0f;
         edgeBias = 0f;
         stepRise = 0f;
+        rubberBand = 1f;
+        RubberBandTarget = 1f;
         wasDrifting = false;
         IsDrifting = false;
         isStunned = false;
@@ -564,9 +571,11 @@ public class AICar : MonoBehaviour
         cornerSpeedScale *= edgeSlow;
         if (Time.time < circlingRecoveryUntil)
             cornerSpeedScale *= 0.6f;
-        float targetSpeed = speed * cornerSpeedScale + driftBoostSpeedBonus * DriftBoostStrength;
+        rubberBand = Mathf.MoveTowards(rubberBand, RubberBandTarget, rubberBandChangeRate * dt);
+        float rubber = rubberBand > 1f ? Mathf.Lerp(rubberBand, 1f, cornerFactor * 0.6f) : rubberBand;
+        float targetSpeed = speed * rubber * cornerSpeedScale + driftBoostSpeedBonus * DriftBoostStrength;
         float speedT = targetSpeed > 0.01f ? Mathf.Clamp01(currentSpeed / targetSpeed) : 1f;
-        float accel = acceleration * Mathf.Lerp(1f, topSpeedAccelerationFactor, speedT * speedT);
+        float accel = acceleration * Mathf.Max(1f, rubber) * Mathf.Lerp(1f, topSpeedAccelerationFactor, speedT * speedT);
         if (driftBoostTimer > 0f)
             accel = Mathf.Max(accel, driftBoostAcceleration);
         if (targetSpeed < currentSpeed)
@@ -595,7 +604,7 @@ public class AICar : MonoBehaviour
             {
                 driftBoostTimer = driftBoostDuration;
                 driftBoostCooldownTimer = driftBoostCooldown;
-                currentSpeed = Mathf.Min(currentSpeed + driftBoostInstantSpeed, speed + driftBoostSpeedBonus);
+                currentSpeed = Mathf.Min(currentSpeed + driftBoostInstantSpeed, speed * rubber + driftBoostSpeedBonus);
             }
             driftRunTimer = 0f;
             wasDrifting = false;
