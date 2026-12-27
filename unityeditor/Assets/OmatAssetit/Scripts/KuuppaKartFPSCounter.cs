@@ -27,7 +27,11 @@ public sealed class KuuppaKartFpsCounter : MonoBehaviour
         if (counterText.enabled != enabledBySetting)
             counterText.enabled = enabledBySetting;
         if (!enabledBySetting)
+        {
+            elapsed = 0f;
+            frameCount = 0;
             return;
+        }
 
         elapsed += Time.unscaledDeltaTime;
         frameCount++;
@@ -39,7 +43,7 @@ public sealed class KuuppaKartFpsCounter : MonoBehaviour
         int threshold = GetFpsThreshold();
         bool belowTarget = threshold > 0 && fps < threshold - 3f;
 
-        counterText.text = "FPS: " + shownFps;
+        counterText.SetText("FPS: {0}", shownFps);
         counterText.color = belowTarget ? lowFpsColor : normalColor;
         elapsed = 0f;
         frameCount = 0;

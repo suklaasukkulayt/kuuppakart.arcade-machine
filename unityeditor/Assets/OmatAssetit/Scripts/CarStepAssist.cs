@@ -37,6 +37,8 @@ public sealed class CarStepAssist : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (player != null && player.OnSteepSlope)
+            return;
         if (body == null || bodyCollider == null || Time.time > contactUntil || Time.time < nextAssistTime)
             return;
 

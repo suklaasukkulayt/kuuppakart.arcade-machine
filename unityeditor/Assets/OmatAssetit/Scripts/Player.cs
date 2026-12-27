@@ -48,6 +48,12 @@ public class Player : MonoBehaviour
     [Header("Difficulty")]
     public float hardModeSpeedMultiplier = 0.9f;
 
+    [Header("Slope limit")]
+    public float maxClimbAngle = 40f;
+    public float maxUpSpeed = 6f;
+    public float steepSlopeBraking = 30f;
+    public bool OnSteepSlope { get; private set; }
+
     [Header("Crashing")]
     public float crashMinSpeed = 7f;
     public float crashFullSpeed = 16f;
@@ -1024,6 +1030,15 @@ public class Player : MonoBehaviour
         }
 
         Vector3 desired = flatForward * forwardSpeed + driftVelocity;
+        OnSteepSlope = grounded && Vector3.Angle(Vector3.up, groundHit.normal) > maxClimbAngle;
+        if (OnSteepSlope)
+        {
+            Vector3 uphill = new Vector3(-groundHit.normal.x, 0f, -groundHit.normal.z).normalized;
+            desired -= uphill * Mathf.Max(0f, Vector3.Dot(desired, uphill));
+            if (Vector3.Dot(flatForward * forwardSpeed, uphill) > 0f)
+                forwardSpeed = Mathf.MoveTowards(forwardSpeed, 0f, steepSlopeBraking * dt);
+        }
+
         if (grounded)
         {
             float normalY = Mathf.Max(0.1f, driveNormal.y);
@@ -1031,6 +1046,8 @@ public class Player : MonoBehaviour
             if (intoGround > -restVerticalSpeed)
                 intoGround = 0f;
             desired.y = (intoGround - driveNormal.x * desired.x - driveNormal.z * desired.z) / normalY;
+            if (desired.y > maxUpSpeed)
+                desired *= maxUpSpeed / desired.y;
             rb.linearVelocity = desired;
             ApplyGroundClearance(groundHit, groundNormal);
         }
@@ -1041,16 +1058,20 @@ public class Player : MonoBehaviour
             velocity.z = desired.z;
             rb.linearVelocity = velocity;
         }
-        ApplyStepAssist(input, flatForward);
-        ApplyStepUp(input, dt, grounded ? desired.y : 0f);
+
+        if (!OnSteepSlope)
+        {
+            ApplyStepAssist(input, flatForward);
+            ApplyStepUp(input, dt, grounded ? desired.y : 0f);
+        }
+        if (grounded && rb.linearVelocity.y > maxUpSpeed)
+            rb.linearVelocity = new Vector3(rb.linearVelocity.x, maxUpSpeed, rb.linearVelocity.z);
 
         intendedVelocity = desired;
         commandedXZ = new Vector3(desired.x, 0f, desired.z);
-
         float targetDriftYawOffset = IsDrifting ? steeringInput * driftBodyAngle : 0f;
         float previousDriftYawOffset = driftYawOffset;
         driftYawOffset = Mathf.MoveTowards(driftYawOffset, targetDriftYawOffset, driftBodyYawSpeed * dt);
-
         float turnMultiplier = IsDrifting ? driftYawMultiplier : (IsWheelieing ? wheelieTurnMultiplier : 1f);
         float driftYawDelta = driftYawOffset - previousDriftYawOffset;
         float yawDelta = turn * turnMultiplier + driftYawDelta;
