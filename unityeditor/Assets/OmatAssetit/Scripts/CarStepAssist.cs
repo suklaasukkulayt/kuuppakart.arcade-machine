@@ -107,7 +107,7 @@ public sealed class CarStepAssist : MonoBehaviour
 
     private void RegisterContact(Collision collision)
     {
-        if (body == null || bodyCollider == null || collision.collider == null)
+        if (body == null || bodyCollider == null || collision.collider == null || collision.collider is TerrainCollider)
             return;
         if (collision.collider.transform.IsChildOf(transform) || collision.collider.attachedRigidbody != null)
             return;

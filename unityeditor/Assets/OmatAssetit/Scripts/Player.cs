@@ -52,7 +52,11 @@ public class Player : MonoBehaviour
     public float maxClimbAngle = 40f;
     public float maxUpSpeed = 6f;
     public float steepSlopeBraking = 30f;
+    public float wallProbeHeight = 0.35f;
+    public float steepContactUpSpeed = 1f;
     public bool OnSteepSlope { get; private set; }
+    private Vector3 steepWallNormal;
+    private float steepWallUntil;
 
     [Header("Crashing")]
     public float crashMinSpeed = 7f;
@@ -333,6 +337,61 @@ public class Player : MonoBehaviour
         }
     }
 
+    private void RegisterSteepTerrain(Collider collider, Vector3 normal)
+    {
+        if (!(collider is TerrainCollider) || Mathf.Abs(normal.y) >= Mathf.Cos(maxClimbAngle * Mathf.Deg2Rad))
+            return;
+
+        steepWallNormal = new Vector3(normal.x, 0f, normal.z).normalized;
+        steepWallUntil = Time.time + 0.15f;
+    }
+
+    private void RegisterSteepContacts(Collision collision)
+    {
+        for (int i = 0; i < collision.contactCount; i++)
+        {
+            ContactPoint contact = collision.GetContact(i);
+            Vector3 normal = Vector3.Dot(contact.normal, rb.worldCenterOfMass - contact.point) < 0f ? -contact.normal : contact.normal;
+            RegisterSteepTerrain(collision.collider, normal);
+        }
+    }
+
+    private void BlockSteepTerrain(float dt)
+    {
+        if (groundCollider == null)
+            return;
+
+        Vector3 velocity = rb.linearVelocity;
+        Vector3 flat = new Vector3(velocity.x, 0f, velocity.z);
+        if (flat.sqrMagnitude > 0.01f)
+        {
+            Bounds bounds = groundCollider.bounds;
+            Vector3 direction = flat.normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, direction);
+            float reach = Mathf.Abs(direction.x) * bounds.extents.x + Mathf.Abs(direction.z) * bounds.extents.z + flat.magnitude * dt * 2f + 0.2f;
+            for (int i = -1; i <= 1; i++)
+            {
+                Vector3 origin = bounds.center + side * (i * 0.5f);
+                origin.y = bounds.min.y + wallProbeHeight;
+                if (CastSolid(origin, direction, reach, out RaycastHit hit))
+                    RegisterSteepTerrain(hit.collider, hit.normal);
+            }
+        }
+
+        if (Time.time < steepWallUntil)
+        {
+            float intoWall = Vector3.Dot(flat, -steepWallNormal);
+            if (intoWall > 0f)
+                flat += steepWallNormal * intoWall;
+            if (Vector3.Dot(transform.forward * forwardSpeed, -steepWallNormal) > 0f)
+                forwardSpeed = Mathf.MoveTowards(forwardSpeed, 0f, steepSlopeBraking * dt);
+            velocity = new Vector3(flat.x, Mathf.Min(velocity.y, steepContactUpSpeed), flat.z);
+        }
+
+        velocity.y = Mathf.Min(velocity.y, maxUpSpeed);
+        rb.linearVelocity = velocity;
+    }
+
     private float ContactHeightAboveFloor(Vector3 worldPoint)
     {
         if (groundCollider == null)
@@ -418,6 +477,7 @@ public class Player : MonoBehaviour
             return;
         }
 
+        RegisterSteepContacts(collision);
         bool stepEdge = !isStunned && SuppressLowEdgeBounce(collision);
         if (stepEdge)
             return;
@@ -533,6 +593,7 @@ public class Player : MonoBehaviour
         if (GameManager.Instance == null || GameManager.Instance.Phase != RacePhase.Racing)
             return;
 
+        RegisterSteepContacts(collision);
         RegisterBlockerContact(collision);
 
         if (isStunned)
@@ -639,7 +700,7 @@ public class Player : MonoBehaviour
     {
         if (rb == null || groundCollider == null)
             return false;
-        if (collision.collider.GetComponentInParent<CarIdentify>() != null)
+        if (collision.collider is TerrainCollider || collision.collider.GetComponentInParent<CarIdentify>() != null)
             return false;
 
         Rigidbody otherBody = collision.rigidbody;
@@ -1064,8 +1125,7 @@ public class Player : MonoBehaviour
             ApplyStepAssist(input, flatForward);
             ApplyStepUp(input, dt, grounded ? desired.y : 0f);
         }
-        if (grounded && rb.linearVelocity.y > maxUpSpeed)
-            rb.linearVelocity = new Vector3(rb.linearVelocity.x, maxUpSpeed, rb.linearVelocity.z);
+        BlockSteepTerrain(dt);
 
         intendedVelocity = desired;
         commandedXZ = new Vector3(desired.x, 0f, desired.z);
@@ -1281,7 +1341,7 @@ public class Player : MonoBehaviour
             float lateral = (i == 0 ? 0f : (i == 1 ? 1f : -1f)) * halfWidth * 0.85f;
             Vector3 basePoint = bottomCenter + right * lateral;
 
-            if (!CastSolid(basePoint + up * lowHeight, dir, rayLength, out RaycastHit low))
+            if (!CastSolid(basePoint + up * lowHeight, dir, rayLength, out RaycastHit low) || low.collider is TerrainCollider)
                 continue;
 
             Vector3 highOrigin = basePoint + up * highHeight;
