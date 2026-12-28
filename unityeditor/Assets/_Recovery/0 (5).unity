@@ -1729,6 +1729,7 @@ MonoBehaviour:
   minLookAheadDistance: 3.5
   lookAheadPerSpeed: 0.25
   cornerSpeedMultiplier: 0.72
+  rubberBandChangeRate: 0.2
   maxLaneOffset: 1.1
   laneWanderAmount: 0.3
   laneWanderSpeed: 0.18
@@ -11371,6 +11372,13 @@ MonoBehaviour:
   driftBoostAcceleration: 18
   driftBoostDuration: 1.25
   driftBoostCooldown: 0.65
+  wheelieInsteadOfDrift: 0
+  wheelieMinSpeed: 5
+  wheelieMaxPitch: 40
+  wheelieRiseSpeed: 70
+  wheelieFallSpeed: 110
+  wheelieTurnMultiplier: 0.45
+  wheelieBoostMinDuration: 1.5
   acceleration: 7
   topSpeedAccelerationFactor: 0.35
   coastDeceleration: 3.5
@@ -11379,6 +11387,11 @@ MonoBehaviour:
   reverseAcceleration: 5
   overspeedDeceleration: 5
   hardModeSpeedMultiplier: 0.9
+  maxClimbAngle: 40
+  maxUpSpeed: 6
+  steepSlopeBraking: 30
+  wallProbeHeight: 0.35
+  steepContactUpSpeed: 1
   crashMinSpeed: 7
   crashFullSpeed: 16
   minStunTime: 0.4
@@ -11437,6 +11450,9 @@ MonoBehaviour:
   groundNormalSlowRate: 5
   slopeAccelSmoothing: 8
   minFlatSlopeDeadzone: 3
+  groundClearance: 0.025
+  groundClearanceGain: 25
+  groundClearanceMaxLift: 0.6
   showGroundDebug: 0
   stepLookAheadTime: 0.15
   stepUpMaxClimbSpeed: 5
@@ -11563,6 +11579,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerControlShortcuts_Rigidbody
   fallYThreshold: -5
+  respawnHeightOffset: 0.15
+  respawnGroundProbeUp: 1.5
+  respawnGroundProbeDistance: 12
   angleThreshold: 45
   angularVelocityMin: 0.5
   stuckTimeThreshold: 1.5
