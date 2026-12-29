@@ -36,7 +36,7 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
     private const string NightKey = "KuuppaKart_Gameplay_Night";
     private const string TerrainKey = "KuuppaKart_Gameplay_RemoveTerrain";
     private const string LookBackKey = "KuuppaKart_Gameplay_DisableLookBackAnimation";
-    private const string ThemeKey = "KuuppaKart_Gameplay_Theme";
+    private const string SeasonKey = "KuuppaKart_Gameplay_Season";
     private const string PencilModeKey = "KuuppaKart_Gameplay_PencilMode";
     private bool applySceneEffects;
     private static int lookBackCache = -1;
@@ -76,7 +76,6 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
     private Color defaultSunColor;
     private float defaultSunIntensity;
     private GameObject[] pencilRoots;
-
     public bool NightEnabled => PlayerPrefs.GetInt(NightKey, 0) != 0;
     public bool NightActive
     {
@@ -90,15 +89,18 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
     public bool LookBackAnimationDisabled => lookBackAnimationDisabled;
     public bool FreecamEnabled => freecam != null && freecam.IsActive;
     public bool PencilModeEnabled => PlayerPrefs.GetInt(PencilModeKey, 0) != 0;
+    private string SelectedSeason => PlayerPrefs.GetString(SeasonKey, KuuppaKartSeasons.Auto);
 
     public string CurrentThemeName
     {
         get
         {
+            string selected = SelectedSeason;
+            if (selected == KuuppaKartSeasons.Auto || !applySceneEffects)
+                return selected;
+
             int index = GetThemeIndex();
-            return themes != null && themes.Length > 0 && themes[index] != null && !string.IsNullOrWhiteSpace(themes[index].displayName)
-                ? themes[index].displayName
-                : "Default";
+            return index > 0 ? themes[index].displayName : KuuppaKartSeasons.Default;
         }
     }
 
@@ -211,10 +213,17 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
 
     public void NextTheme()
     {
-        if (themes == null || themes.Length < 2)
-            return;
+        List<string> options = new List<string> { KuuppaKartSeasons.Auto, KuuppaKartSeasons.Default };
 
-        PlayerPrefs.SetInt(ThemeKey, (GetThemeIndex() + 1) % themes.Length);
+        if (!applySceneEffects)
+            options.AddRange(KuuppaKartSeasons.ThemeNames);
+        else if (themes != null)
+            for (int i = 1; i < themes.Length; i++)
+                if (themes[i] != null && !string.IsNullOrWhiteSpace(themes[i].displayName))
+                    options.Add(themes[i].displayName);
+
+        int current = options.IndexOf(CurrentThemeName);
+        PlayerPrefs.SetString(SeasonKey, options[(current + 1) % options.Count]);
         PlayerPrefs.Save();
         if (applySceneEffects)
             ApplyTheme();
@@ -343,8 +352,8 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
         RenderSettings.ambientEquatorColor = theme.ambientEquatorColor;
         RenderSettings.ambientGroundColor = theme.ambientGroundColor;
         RenderSettings.ambientIntensity = nightActive ? Mathf.Max(0.15f, theme.nightAmbientIntensity) : theme.dayAmbientIntensity;
-
         Light sun = theme.sun != null ? theme.sun : defaultSun;
+
         if (sun != null)
         {
             RenderSettings.sun = sun;
@@ -358,6 +367,10 @@ public sealed class KuuppaKartGameplaySettings : MonoBehaviour
     {
         if (themes == null || themes.Length == 0)
             return 0;
-        return Mathf.Clamp(PlayerPrefs.GetInt(ThemeKey, 0), 0, themes.Length - 1);
+
+        string selected = SelectedSeason;
+        string themeName = selected == KuuppaKartSeasons.Auto ? KuuppaKartSeasons.GetCurrent() : selected;
+        int index = Array.FindIndex(themes, theme => theme != null && theme.displayName == themeName);
+        return Mathf.Max(0, index);
     }
 }
