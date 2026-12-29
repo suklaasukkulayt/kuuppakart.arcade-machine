@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 39ba41608ad054a18eddc129bbeac2b7
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 408282
+  packageName: Construction Site Essentials
+  packageVersion: 1.4.0
+  assetPath: Assets/ConstructionSiteEssentials/SiteLayout/Materials/CSE_Mason_Cord_Shadow.mat
+  uploadId: 1067360

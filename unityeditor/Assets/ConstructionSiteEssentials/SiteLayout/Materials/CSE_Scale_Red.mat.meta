@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 6ea817a34e245e7893851f4726bc8b64
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 408282
+  packageName: Construction Site Essentials
+  packageVersion: 1.4.0
+  assetPath: Assets/ConstructionSiteEssentials/SiteLayout/Materials/CSE_Scale_Red.mat
+  uploadId: 1067360

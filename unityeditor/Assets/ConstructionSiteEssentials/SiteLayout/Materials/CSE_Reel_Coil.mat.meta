@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 3746f3bf629c59dd889115147934eee1
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 408282
+  packageName: Construction Site Essentials
+  packageVersion: 1.4.0
+  assetPath: Assets/ConstructionSiteEssentials/SiteLayout/Materials/CSE_Reel_Coil.mat
+  uploadId: 1067360

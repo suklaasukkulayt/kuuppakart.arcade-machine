@@ -151,6 +151,7 @@ MonoBehaviour:
   settingsMenu: {fileID: 0}
   helpPanel: {fileID: 0}
   helpText: {fileID: 0}
+  aprilFoolsObject: {fileID: 0}
 --- !u!4 &40101489
 Transform:
   m_ObjectHideFlags: 0

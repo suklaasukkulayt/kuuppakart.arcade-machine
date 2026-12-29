@@ -1,0 +1,13 @@
+Construction Site Essentials 1.4.0 | Site Layout
+
+Open Assets/ConstructionSiteEssentials/SiteLayout/SiteLayout.unity and press Play.
+Choose a plan. A is the fixed south-west datum. Drive the three marked stakes in order with the on-site letters or the field-book button. The orange string follows the perimeter. The two lower tapes show the diagonals when checking the footprint.
+
+The field book gives target and measured centre-to-centre lengths in metres. Look for a stake shared by the mismatched sides. Select that letter, nudge it in 0.25 m increments, and watch both the sides and diagonals. North is up in Plan view, east is right. All six distances must fall within 0.025 m of target. You can inspect the six tools and return to an unfinished job. Replay changes the displaced corner.
+
+For your own scenes, drag an individual prefab or the equipped Survey station from SiteLayout/Prefabs. Six original props use metre-scale resting pivots, three mesh LODs and a fitted static collider. The timber stake's pivot is its point. The demo seats it 0.14 m into the surface.
+
+For a custom rectangular job, create a Footprint plan asset in the Construction Site menu, set the width and depth and assign it in the scene's SiteLayoutDemo plans list. The supplied viewing area is sized for the three example plans. The six props and survey station materials select native Built-in, URP or HDRP variants in the Editor; customized material files are left alone. The rest of the existing pack retains its previous pipeline configuration. The tape and string readouts are game mechanics.
+
+The original Night Shift Setup is in NightShift/NightShiftSetup.unity. The new scene is a separate daylight activity.
+

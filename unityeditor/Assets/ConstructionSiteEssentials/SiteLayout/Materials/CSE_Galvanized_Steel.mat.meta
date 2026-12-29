@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 8337b50b87355188831d686c6dad1d76
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 408282
+  packageName: Construction Site Essentials
+  packageVersion: 1.4.0
+  assetPath: Assets/ConstructionSiteEssentials/SiteLayout/Materials/CSE_Galvanized_Steel.mat
+  uploadId: 1067360

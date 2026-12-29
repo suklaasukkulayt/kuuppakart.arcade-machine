@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 38eb4847b2c45df58e318e7497074d1b
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 408282
+  packageName: Construction Site Essentials
+  packageVersion: 1.4.0
+  assetPath: Assets/ConstructionSiteEssentials/SiteLayout/Materials/CSE_Grip_Accent.mat
+  uploadId: 1067360

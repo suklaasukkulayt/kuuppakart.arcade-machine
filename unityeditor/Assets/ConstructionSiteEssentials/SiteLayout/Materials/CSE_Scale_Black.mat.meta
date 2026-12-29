@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 3c1e0414dbf75513be6dafe431b4f893
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 408282
+  packageName: Construction Site Essentials
+  packageVersion: 1.4.0
+  assetPath: Assets/ConstructionSiteEssentials/SiteLayout/Materials/CSE_Scale_Black.mat
+  uploadId: 1067360

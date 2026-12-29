@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 9916d6c3878c58898723d8aeec176723
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 408282
+  packageName: Construction Site Essentials
+  packageVersion: 1.4.0
+  assetPath: Assets/ConstructionSiteEssentials/SiteLayout/Materials/CSE_Timber_Endgrain.mat
+  uploadId: 1067360

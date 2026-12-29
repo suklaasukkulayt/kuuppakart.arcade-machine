@@ -10,6 +10,8 @@ public class StartMenuManager : MonoBehaviour
     [SerializeField] private KuuppaKartPauseMenu settingsMenu;
     [SerializeField] private GameObject helpPanel;
     [SerializeField] private TMP_Text helpText;
+    [Header("April Fools")]
+    [SerializeField] private GameObject aprilFoolsObject;
 
     private static StartMenuManager current;
     private KuuppaKartControls controls;
@@ -24,6 +26,9 @@ public class StartMenuManager : MonoBehaviour
         controls = GetComponent<KuuppaKartControls>();
         if (controls == null)
             controls = KuuppaKartControls.EnsureInstance();
+
+        if (aprilFoolsObject != null)
+            aprilFoolsObject.SetActive(KuuppaKartSeasons.IsAprilFools);
 
         if (helpPanel != null)
         {

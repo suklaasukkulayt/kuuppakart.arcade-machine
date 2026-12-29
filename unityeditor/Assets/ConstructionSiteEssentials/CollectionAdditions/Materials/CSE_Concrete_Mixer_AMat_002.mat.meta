@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: d82d31586480cdc4f8d654477fc5e427
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 408282
+  packageName: Construction Site Essentials
+  packageVersion: 1.4.0
+  assetPath: Assets/ConstructionSiteEssentials/CollectionAdditions/Materials/CSE_Concrete_Mixer_AMat_002.mat
+  uploadId: 1067360

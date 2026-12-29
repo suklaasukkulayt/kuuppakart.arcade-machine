@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 4d0857c7cbe05b3391b8ca342142d63c
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 408282
+  packageName: Construction Site Essentials
+  packageVersion: 1.4.0
+  assetPath: Assets/ConstructionSiteEssentials/SiteLayout/UI/FieldPanel.asset
+  uploadId: 1067360

@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38e94f03d0424403850097d0192c1771, type: 3}
+  m_Name: FreeSamples
+  m_EditorClassIdentifier:
+  cast:
+  - prefab: {fileID: 6584613354768528393, guid: bae26acf817c6dc4e82f95d9ef4ab46a,
+      type: 3}
+    motion: 1
+    keepPrefabMaterials: 0
+  - prefab: {fileID: 1616406060653692748, guid: f71041fd118fbb34aa9d2dd6a1d96fce,
+      type: 3}
+    motion: 0
+    keepPrefabMaterials: 0
+  - prefab: {fileID: 4552685038025500937, guid: 2a3e1e176c8dcfd4db59e20030b74013,
+      type: 3}
+    motion: 2
+    keepPrefabMaterials: 0
+  - prefab: {fileID: 7501788059647666026, guid: bcc8c8f342f71a7439ac0579aa86f030,
+      type: 3}
+    motion: 1
+    keepPrefabMaterials: 0
+  - prefab: {fileID: 913845681951795218, guid: 2435736d6adca23458edd7c80c901e3e, type: 3}
+    motion: 0
+    keepPrefabMaterials: 0
+  - prefab: {fileID: 186757882122740016, guid: bcc8732b8b44622449c23934f89e68c0, type: 3}
+    motion: 1
+    keepPrefabMaterials: 0
+  - prefab: {fileID: 5557327951299580288, guid: f0ac6fb9ada49f24683e3eca20786103,
+      type: 3}
+    motion: 1
+    keepPrefabMaterials: 0
+  - prefab: {fileID: 8184333350258574277, guid: 3e909ce7eb42c9e4e9767fdf0044ef89,
+      type: 3}
+    motion: 0
+    keepPrefabMaterials: 0
+  - prefab: {fileID: 5986958801767457440, guid: 87a7b985b15a4244091de35d7df9169a,
+      type: 3}
+    motion: 0
+    keepPrefabMaterials: 0
+  - prefab: {fileID: 6993270559495516286, guid: 314b13a2c4f89c74299eabc2a4c725c7,
+      type: 3}
+    motion: 0
+    keepPrefabMaterials: 0
+  cafeStaff:
+  - prefab: {fileID: 6584613354768528393, guid: bae26acf817c6dc4e82f95d9ef4ab46a,
+      type: 3}
+    motion: 1
+    keepPrefabMaterials: 0
+  - prefab: {fileID: 1616406060653692748, guid: f71041fd118fbb34aa9d2dd6a1d96fce,
+      type: 3}
+    motion: 0
+    keepPrefabMaterials: 0
+  restaurantStaff:
+  - prefab: {fileID: 7501788059647666026, guid: bcc8c8f342f71a7439ac0579aa86f030,
+      type: 3}
+    motion: 1
+    keepPrefabMaterials: 0
+  - prefab: {fileID: 913845681951795218, guid: 2435736d6adca23458edd7c80c901e3e, type: 3}
+    motion: 0
+    keepPrefabMaterials: 0
+  constructionCrew:
+  - prefab: {fileID: 8184333350258574277, guid: 3e909ce7eb42c9e4e9767fdf0044ef89,
+      type: 3}
+    motion: 0
+    keepPrefabMaterials: 0

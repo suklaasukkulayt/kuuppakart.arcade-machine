@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 38e94f03d0424403850097d0192c1771
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 260446
+  packageName: City People FREE Samples
+  packageVersion: 1.4.0
+  assetPath: Assets/DenysAlmaral/CityPeople/Scripts/CharacterSet.cs
+  uploadId: 1100756

@@ -35,6 +35,7 @@ public static class KuuppaKartSeasons
 #endif
 
     public static string[] ThemeNames => Array.ConvertAll(Seasons, season => season.themeName);
+    public static bool IsAprilFools => KuuppaKartGetMonthDay() == 401;
 
     public static string GetCurrent() => GetForMonthDay(KuuppaKartGetMonthDay());
 

@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: c6d08be48a3d58e19f6e7986244971ca
+TextScriptImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 408282
+  packageName: Construction Site Essentials
+  packageVersion: 1.4.0
+  assetPath: Assets/ConstructionSiteEssentials/SiteLayout/PipelineSupport/Editor/MaterialProfiles.bytes
+  uploadId: 1067360

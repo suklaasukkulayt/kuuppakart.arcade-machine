@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: ea987c47a9d7448b96a4a32ad8d09423
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 260446
+  packageName: City People FREE Samples
+  packageVersion: 1.4.0
+  assetPath: Assets/DenysAlmaral/CityPeople/Demo_Scenes/Demo_Eurocity/Scripts/WheelchairWheels.cs
+  uploadId: 1100756

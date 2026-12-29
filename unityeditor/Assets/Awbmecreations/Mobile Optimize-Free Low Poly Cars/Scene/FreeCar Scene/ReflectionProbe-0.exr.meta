@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 7e09708cc23d7ef4dbc59a61f00f0cdd
+guid: 75985615ff35475418f0af9188a06151
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -119,7 +119,7 @@ AssetOrigin:
   serializedVersion: 1
   productId: 327313
   packageName: Mobile Optimize-Free Low Poly Cars
-  packageVersion: 1.6
+  packageVersion: 1.7
   assetPath: Assets/Awbmecreations/Mobile Optimize-Free Low Poly Cars/Scene/FreeCar
     Scene/ReflectionProbe-0.exr
-  uploadId: 981970
+  uploadId: 1068932

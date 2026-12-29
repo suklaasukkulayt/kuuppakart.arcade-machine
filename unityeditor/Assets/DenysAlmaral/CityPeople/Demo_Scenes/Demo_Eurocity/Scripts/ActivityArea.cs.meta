@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 6205756b7c955fa0af8dd45669a55349
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 260446
+  packageName: City People FREE Samples
+  packageVersion: 1.4.0
+  assetPath: Assets/DenysAlmaral/CityPeople/Demo_Scenes/Demo_Eurocity/Scripts/ActivityArea.cs
+  uploadId: 1100756

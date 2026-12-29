@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: f05e8210fb8c55cfbd38dff03924442b
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 408282
+  packageName: Construction Site Essentials
+  packageVersion: 1.4.0
+  assetPath: Assets/ConstructionSiteEssentials/SiteLayout/Materials/CSE_Timber_Grain.mat
+  uploadId: 1067360

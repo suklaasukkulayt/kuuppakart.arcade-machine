@@ -263,6 +263,28 @@ namespace ConstructionSiteEssentials.Editor
 
     public sealed class CSEImportSettings : AssetPostprocessor
     {
+        public override uint GetVersion() { return 2; }
+
+        private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved,
+            string[] movedFrom, bool didDomainReload)
+        {
+            // The old importer may still have been loaded while Unity unpacked this update.
+            if (!didDomainReload) return;
+            const string maps = CSETools.Root + "/QualityCollection/SurfaceMaps/";
+            RepairExistingNormalMap(maps + "powdercoat_normal.png");
+            RepairExistingNormalMap(maps + "rubber_normal.png");
+        }
+
+        private static void RepairExistingNormalMap(string path)
+        {
+            var texture = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (texture == null || (texture.textureType == TextureImporterType.NormalMap && !texture.sRGBTexture))
+                return;
+            texture.textureType = TextureImporterType.NormalMap;
+            texture.sRGBTexture = false;
+            texture.SaveAndReimport();
+        }
+
         private bool Ours { get { return assetPath.StartsWith(CSETools.Root + "/", StringComparison.Ordinal); } }
         private void OnPreprocessModel()
         {
@@ -286,7 +308,7 @@ namespace ConstructionSiteEssentials.Editor
         {
             if (!Ours) return;
             var texture = (TextureImporter)assetImporter;
-            bool normal = assetPath.EndsWith("_Normal.png", StringComparison.Ordinal);
+            bool normal = assetPath.EndsWith("_Normal.png", StringComparison.OrdinalIgnoreCase);
             texture.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             texture.sRGBTexture = assetPath.EndsWith("_BaseColor.png", StringComparison.Ordinal) || assetPath.EndsWith("_Emission.png", StringComparison.Ordinal);
             texture.mipmapEnabled = true; texture.wrapMode = TextureWrapMode.Repeat;

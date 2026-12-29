@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 4aaa21d1acd51804c7ca72d6d4633657
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 260446
+  packageName: City People FREE Samples
+  packageVersion: 1.4.0
+  assetPath: Assets/DenysAlmaral/CityPeople/Demo_Scenes/Demo_Eurocity/Scripts/PedestrianAnimation.cs
+  uploadId: 1100756

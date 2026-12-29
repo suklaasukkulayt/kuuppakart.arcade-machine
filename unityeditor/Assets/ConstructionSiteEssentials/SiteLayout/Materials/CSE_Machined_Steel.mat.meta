@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: eea61b33e6fb5574b822bcd5a1f5fc58
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 408282
+  packageName: Construction Site Essentials
+  packageVersion: 1.4.0
+  assetPath: Assets/ConstructionSiteEssentials/SiteLayout/Materials/CSE_Machined_Steel.mat
+  uploadId: 1067360

@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 8a531b47d7a039040a8550f32c200fc8
+guid: 3b6c58f3e0b7e3346868ce8c0fa0f268
 NativeFormatImporter:
   externalObjects: {}
   mainObjectFileID: 112000000
@@ -10,7 +10,7 @@ AssetOrigin:
   serializedVersion: 1
   productId: 327313
   packageName: Mobile Optimize-Free Low Poly Cars
-  packageVersion: 1.6
+  packageVersion: 1.7
   assetPath: Assets/Awbmecreations/Mobile Optimize-Free Low Poly Cars/Scene/FreeCar
     Scene/LightingData.asset
-  uploadId: 981970
+  uploadId: 1068932

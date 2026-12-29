@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 58d348562c5b5817a2a9e4b460811902
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 408282
+  packageName: Construction Site Essentials
+  packageVersion: 1.4.0
+  assetPath: Assets/ConstructionSiteEssentials/SiteLayout/Materials/CSE_Dark_Recess.mat
+  uploadId: 1067360

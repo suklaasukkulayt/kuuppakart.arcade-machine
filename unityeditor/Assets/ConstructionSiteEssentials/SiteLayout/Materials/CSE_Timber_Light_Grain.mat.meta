@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: aeb8816c026c5e54aed6e5fa9b6a0a1c
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 408282
+  packageName: Construction Site Essentials
+  packageVersion: 1.4.0
+  assetPath: Assets/ConstructionSiteEssentials/SiteLayout/Materials/CSE_Timber_Light_Grain.mat
+  uploadId: 1067360

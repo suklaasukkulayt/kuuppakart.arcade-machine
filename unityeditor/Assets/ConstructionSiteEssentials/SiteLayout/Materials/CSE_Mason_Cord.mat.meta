@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: a3cbb64d6c9e5a26ad05ef3475d70f9a
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 408282
+  packageName: Construction Site Essentials
+  packageVersion: 1.4.0
+  assetPath: Assets/ConstructionSiteEssentials/SiteLayout/Materials/CSE_Mason_Cord.mat
+  uploadId: 1067360

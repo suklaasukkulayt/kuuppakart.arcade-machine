@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: c4407e5c7cc5517ba42c556eb92053ab
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 408282
+  packageName: Construction Site Essentials
+  packageVersion: 1.4.0
+  assetPath: Assets/ConstructionSiteEssentials/SiteLayout/Materials/CSE_Off_White_Enamel.mat
+  uploadId: 1067360

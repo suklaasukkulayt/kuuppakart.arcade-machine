@@ -1,0 +1,23 @@
+{
+    "name": "CityPeople",
+    "rootNamespace": "",
+    "references": [
+        "Unity.InputSystem",
+        ""
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "",
+            "define": "HAS_INPUT_SYSTEM"
+        }
+    ],
+    "noEngineReferences": false
+}

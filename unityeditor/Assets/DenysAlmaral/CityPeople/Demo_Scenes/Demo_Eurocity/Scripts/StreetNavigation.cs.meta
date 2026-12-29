@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 26225c7df2a58b154a4cc73449b23f40
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 260446
+  packageName: City People FREE Samples
+  packageVersion: 1.4.0
+  assetPath: Assets/DenysAlmaral/CityPeople/Demo_Scenes/Demo_Eurocity/Scripts/StreetNavigation.cs
+  uploadId: 1100756
