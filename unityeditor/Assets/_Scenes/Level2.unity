@@ -100345,6 +100345,25 @@ MonoBehaviour:
     ambientGroundColor: {r: 0, g: 0, b: 0, a: 0}
     dayAmbientIntensity: 0
     nightAmbientIntensity: 0
+  - displayName: Halloween
+    root: {fileID: 689814787}
+    fogEnabled: 1
+    fogMode: 3
+    fogColor: {r: 0.09019608, g: 0.09803922, b: 0.37254903, a: 0}
+    fogDensity: 0.08
+    fogStartDistance: 90
+    fogEndDistance: 320
+    enableNight: 1
+    overrideLighting: 0
+    sun: {fileID: 410087040}
+    sunColor: {r: 0.7490196, g: 0.84705883, b: 1, a: 0}
+    daySunIntensity: 0.7
+    nightSunIntensity: 0.18
+    ambientSkyColor: {r: 0.3254902, g: 0.43529412, b: 0.60784316, a: 0}
+    ambientEquatorColor: {r: 0.2, g: 0.25490198, b: 0.3529412, a: 0}
+    ambientGroundColor: {r: 0.08235294, g: 0.10980392, b: 0.16862746, a: 0}
+    dayAmbientIntensity: 0.75
+    nightAmbientIntensity: 0.42
   - displayName: Xmas
     root: {fileID: 1240883471}
     fogEnabled: 1
