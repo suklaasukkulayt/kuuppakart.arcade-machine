@@ -6,7 +6,7 @@ public sealed class ChristmasSnowfall : MonoBehaviour
 {
     [SerializeField] private Transform cameraTarget;
     [SerializeField] private float cameraHeight = 8f;
-
+    [SerializeField] private Material snowMaterial;
     private ParticleSystem snow;
     private Texture2D flakeTexture;
     private Material flakeMaterial;
@@ -117,11 +117,9 @@ public sealed class ChristmasSnowfall : MonoBehaviour
 
     private Material CreateSnowMaterial()
     {
-        Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-
-        if (shader == null)
+        if (snowMaterial == null)
         {
-            Debug.LogError("ChristmasSnowfall: URP Particles Unlit shader missing.");
+            Debug.LogError("ChristmasSnowfall: no snowMaterial");
             return null;
         }
 
@@ -149,20 +147,8 @@ public sealed class ChristmasSnowfall : MonoBehaviour
 
         flakeTexture.SetPixels(pixels);
         flakeTexture.Apply(false, true);
-        Material material = new Material(shader);
-        material.SetFloat("_Surface", 1f);
-        material.SetFloat("_Blend", 0f);
-        material.SetFloat("_ZWrite", 0f);
-        material.SetOverrideTag("RenderType", "Transparent");
-        material.renderQueue = (int)RenderQueue.Transparent;
-        material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-
-        if (material.HasProperty("_BaseMap"))
-            material.SetTexture("_BaseMap", flakeTexture);
-
-        if (material.HasProperty("_BaseColor"))
-            material.SetColor("_BaseColor", Color.white);
-
+        Material material = new Material(snowMaterial);
+        material.SetTexture("_BaseMap", flakeTexture);
         return material;
     }
 

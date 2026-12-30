@@ -532645,6 +532645,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChristmasSnowfall
   cameraTarget: {fileID: 0}
   cameraHeight: 8
+  snowMaterial: {fileID: 2100000, guid: 1553c711131826e4a9d709b0fc187b90, type: 2}
 --- !u!199 &1718812593
 ParticleSystemRenderer:
   serializedVersion: 6
