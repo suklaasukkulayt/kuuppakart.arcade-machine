@@ -119,7 +119,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 100}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 0
-  controlID: 43
+  controlID: 104
   draggingID: 0
 --- !u!114 &6
 MonoBehaviour:
@@ -145,7 +145,7 @@ MonoBehaviour:
   m_MinSize: {x: 200, y: 100}
   m_MaxSize: {x: 16192, y: 16192}
   vertical: 1
-  controlID: 44
+  controlID: 54
   draggingID: 0
 --- !u!114 &7
 MonoBehaviour:
@@ -323,7 +323,7 @@ MonoBehaviour:
       scrollPos: {x: 0, y: 0}
       m_SelectedIDs: 
       m_LastClickedID: 0
-      m_ExpandedIDs: 64cafcff9ef5fcff5240fdffc66bfdff5eb5fdff06e2fdff005efeff5689feff008ffeff289efeffa6e5feffb42affffb22fffff103fffff286bffffceb2ffffe4faffff72be000008c10000aec1000006c3000052c4000016c6000036ca000030cb000040cc00002ecf0000aad0000046b10100ceb90100d8bb0100c05d020052680200687702003c840200488902002a8a020060100300f21a0300c01b0300f8600300f28a030038b703002ee10300
+      m_ExpandedIDs: 3413ffff9049ffffaca2ffffe4faffffb40501001e680100b6910100
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 
@@ -760,9 +760,9 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: 89.61024, y: 6.29582, z: 49.719547}
+    m_Target: {x: 79.37186, y: 2.6627328, z: 15.162764}
     speed: 2
-    m_Value: {x: 89.61024, y: 6.29582, z: 49.719547}
+    m_Value: {x: 79.37186, y: 2.6627328, z: 15.162764}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -808,13 +808,13 @@ MonoBehaviour:
     m_GridAxis: 1
     m_gridOpacity: 0.5
   m_Rotation:
-    m_Target: {x: 0.008461231, y: -0.06731975, z: 0.00036565124, w: -0.99792236}
+    m_Target: {x: 0.008072636, y: -0.6162459, z: 0.005240491, w: 0.7878307}
     speed: 2
-    m_Value: {x: 0.008461231, y: -0.06731975, z: 0.00036565127, w: -0.9979224}
+    m_Value: {x: -0.008072636, y: 0.616246, z: -0.0052404916, w: -0.7878307}
   m_Size:
-    m_Target: 15.813072
+    m_Target: 10
     speed: 2
-    m_Value: 15.813072
+    m_Value: 10
   m_Ortho:
     m_Target: 0
     speed: 2
@@ -988,7 +988,7 @@ MonoBehaviour:
     m_SkipHidden: 0
     m_SearchArea: 1
     m_Folders:
-    - Assets/_Scenes
+    - Assets/OmatAssetit/Scripts
     m_Globs: []
     m_ProductIds: 
     m_AnyWithAssetOrigin: 0
@@ -998,16 +998,16 @@ MonoBehaviour:
   m_ViewMode: 1
   m_StartGridSize: 67
   m_LastFolders:
-  - Assets/_Scenes
+  - Assets/OmatAssetit/Scripts
   m_LastFoldersGridSize: 67
   m_LastProjectPath: C:\UNITY\ajopeli\unityeditor
   m_LockTracker:
     m_IsLocked: 0
   m_FolderTreeState:
-    scrollPos: {x: 0, y: 60}
-    m_SelectedIDs: e6f00000
-    m_LastClickedID: 61670
-    m_ExpandedIDs: 0000000046f4000048f400004af400004cf400004ef4000050f4000052f4000054f4000056f4000058f400005af400005cf400005ef4000060f4000062f4000064f4000066f4000068f400006af400006cf400006ef4000070f4000072f4000074f4000076f4000078f400007af400007cf400007ef4000080f4000082f4000084f4000086f4000088f400008af400008cf400008ef4000090f40000
+    scrollPos: {x: 0, y: 360}
+    m_SelectedIDs: 80f40000
+    m_LastClickedID: 62592
+    m_ExpandedIDs: 0000000004df000006df000008df00000adf00000cdf00000edf000010df000012df000014df000016df000018df00001adf00001cdf00001edf000020df000022df000024df000026df000028df00002adf00002cdf00002edf000030df000032df000034df000036df000038df00003adf00003cdf00003edf000040df000042df000044df000046df000048df00004adf00004cdf0000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1036,7 +1036,7 @@ MonoBehaviour:
     scrollPos: {x: 0, y: 1080}
     m_SelectedIDs: fcb00000
     m_LastClickedID: 45308
-    m_ExpandedIDs: 0000000046f4000048f400004af400004cf400004ef4000050f4000052f4000054f4000056f4000058f400005af400005cf400005ef4000060f4000062f4000064f4000066f4000068f400006af400006cf400006ef4000070f4000072f4000074f4000076f4000078f400007af400007cf400007ef4000080f4000082f4000084f4000086f4000088f400008af400008cf400008ef4000090f40000
+    m_ExpandedIDs: 0000000004df000006df000008df00000adf00000cdf00000edf000010df000012df000014df000016df000018df00001adf00001cdf00001edf000020df000022df000024df000026df000028df00002adf00002cdf00002edf000030df000032df000034df000036df000038df00003adf00003cdf00003edf000040df000042df000044df000046df000048df00004adf00004cdf0000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1065,7 +1065,7 @@ MonoBehaviour:
     m_SelectedInstanceIDs: 
     m_LastClickedInstanceID: 0
     m_HadKeyboardFocusLastEvent: 1
-    m_ExpandedInstanceIDs: c6230000d6e00000f6e00000b0c400006ef2000042d7000060ac00001eee0000042901000e2901008e1e010038c80000e8c10000eec1000004cd000038be00004eb103003a6c030004d900000203000072ee0100
+    m_ExpandedInstanceIDs: c6230000d6e00000f6e00000b0c400006ef2000042d7000060ac00001eee0000042901000e2901008e1e010038c80000e8c10000eec1000004cd000038be00004eb103003a6c030004d900000203000072ee0100401d0100
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
