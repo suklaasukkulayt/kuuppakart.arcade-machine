@@ -51,6 +51,7 @@ public sealed class KuuppaKartControls : MonoBehaviour
     private readonly HashSet<KuuppaKartAction> onScreenHeld = new HashSet<KuuppaKartAction>();
     private readonly Dictionary<KuuppaKartAction, int> onScreenPressedFrame = new Dictionary<KuuppaKartAction, int>();
     private readonly List<GameObject> onScreenButtonRoots = new List<GameObject>();
+    private readonly List<CanvasGroup> menuButtonGroups = new List<CanvasGroup>();
     private InputActionRebindingExtensions.RebindingOperation activeRebinding;
     private bool onScreenButtonsVisible;
     private Vector2 onScreenJoystick;
@@ -70,6 +71,7 @@ public sealed class KuuppaKartControls : MonoBehaviour
         DontDestroyOnLoad(gameObject);
         Profile = (KuuppaKartControlProfile)Mathf.Clamp(PlayerPrefs.GetInt(ProfileKey, (int)defaultProfile), 0, 2);
         MouseMenuInputEnabled = PlayerPrefs.GetInt(MouseKey, defaultMouseMenuInput ? 1 : 0) != 0;
+        onScreenButtonsVisible = Application.isMobilePlatform;
         BuildActions();
         SceneManager.sceneLoaded += HandleSceneLoaded;
         HandleSceneLoaded(SceneManager.GetActiveScene(), LoadSceneMode.Single);
@@ -94,16 +96,36 @@ public sealed class KuuppaKartControls : MonoBehaviour
     private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         onScreenButtonRoots.Clear();
+        menuButtonGroups.Clear();
         GameObject[] sceneObjects = Resources.FindObjectsOfTypeAll<GameObject>();
         for (int i = 0; i < sceneObjects.Length; i++)
         {
             GameObject candidate = sceneObjects[i];
-            if (candidate == null || candidate.name != "Buttons" || !candidate.scene.IsValid() || candidate.scene.handle != scene.handle)
+            if (candidate == null || !candidate.scene.IsValid() || candidate.scene.handle != scene.handle || candidate.GetComponent<RectTransform>() == null)
                 continue;
-            if (candidate.GetComponent<RectTransform>() == null)
+            if (candidate.name == "MenuButtons" || candidate.name == "Menu Buttons")
+            {
+                CanvasGroup group = candidate.TryGetComponent(out CanvasGroup existing) ? existing : candidate.AddComponent<CanvasGroup>();
+                menuButtonGroups.Add(group);
+                continue;
+            }
+            if (candidate.name != "Buttons")
                 continue;
             onScreenButtonRoots.Add(candidate);
             candidate.SetActive(onScreenButtonsVisible);
+        }
+        ApplyMenuButtonVisibility();
+    }
+
+    private void ApplyMenuButtonVisibility()
+    {
+        foreach (CanvasGroup group in menuButtonGroups)
+        {
+            if (group == null)
+                continue;
+            group.alpha = onScreenButtonsVisible ? 1f : 0f;
+            group.interactable = onScreenButtonsVisible;
+            group.blocksRaycasts = onScreenButtonsVisible;
         }
     }
 
@@ -173,6 +195,7 @@ public sealed class KuuppaKartControls : MonoBehaviour
             return;
 
         onScreenButtonsVisible = visible;
+        ApplyMenuButtonVisibility();
         if (freecamMode)
             return;
         for (int i = onScreenButtonRoots.Count - 1; i >= 0; i--)
