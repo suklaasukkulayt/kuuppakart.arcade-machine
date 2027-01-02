@@ -32094,8 +32094,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 464, y: -232.93002}
-  m_SizeDelta: {x: 72, y: 72}
+  m_AnchoredPosition: {x: 511, y: -194}
+  m_SizeDelta: {x: 90.3802, y: 88.0826}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1047259880
 MonoBehaviour:
@@ -54476,7 +54476,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -480, y: -220}
+  m_AnchoredPosition: {x: -206.3, y: -231}
   m_SizeDelta: {x: 220, y: 220}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1602773258
@@ -60011,8 +60011,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 365, y: -166.10002}
-  m_SizeDelta: {x: 72, y: 72}
+  m_AnchoredPosition: {x: -609.11597, y: 305.1159}
+  m_SizeDelta: {x: 55.7681, y: 55.7681}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1769276688
 MonoBehaviour:
@@ -62267,7 +62267,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 14, y: -166.10002}
+  m_AnchoredPosition: {x: 379, y: -176}
   m_SizeDelta: {x: 72, y: 72}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1843095812
@@ -63295,7 +63295,7 @@ RectTransform:
   m_GameObject: {fileID: 1859366490}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.00037, y: 1.00037, z: 1.00037}
+  m_LocalScale: {x: 1.0003682, y: 1.0003682, z: 1.0003682}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 763139177}
@@ -66712,8 +66712,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 464, y: -309.95}
-  m_SizeDelta: {x: 72, y: 72}
+  m_AnchoredPosition: {x: 511, y: -296.96}
+  m_SizeDelta: {x: 90.38, y: 88.078}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1989793902
 MonoBehaviour:
@@ -70517,7 +70517,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2129273851
 RectTransform:
   m_ObjectHideFlags: 0
